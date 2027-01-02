@@ -1,8 +1,4 @@
 ---
-// La página de una materia, en el estilo Taller: arriba la materia con su ilustración y el botón para empezar; después,
-// las primeras clases como casos para resolver (con la decisión antes de leer de cada una, si la declara: docs/decision.md);
-// el programa entero (unidades, clases y desafíos), los contenidos y lo que viene más adelante, plegados; y cómo se
-// aprueba. Si todavía no tiene clases, el programa queda a la vista y la evaluación, al final, para probarse igual.
 import Pagina from "../../../../../layouts/Pagina.astro";
 import ClaseDelPlan from "../../../../../components/ClaseDelPlan.astro";
 import TresPreguntas from "../../../../../components/TresPreguntas.astro";
@@ -22,8 +18,6 @@ import {
   validarProyecto,
   tieneClases,
   clase as leerClase,
-  numero,
-  recursos as leerRecursos,
   correlativasDeTramo,
   type Materia,
   type ClaseEnMateria,
@@ -36,7 +30,7 @@ import { alrededor } from "../../../../../lib/recorrido";
 import { traductor } from "../../../../../lib/textos";
 import { enLista } from "../../../../../lib/traductor";
 import { textoTramo } from "../../../../../lib/aprobacion";
-import { decisionDe, quitarRotulo } from "../../../../../lib/decision";
+import { fuentesDeTramo } from "../../../../../lib/bibliografia-tramo";
 import { planDeCarrera, enOrden } from "../../../../../lib/indice";
 
 export function getStaticPaths() {
@@ -51,7 +45,7 @@ const tramos = unidades(materia.clases, materia.desafios).map((t) => ({
   ...t,
   escrito: t.tipo === "unidad" && t.desafio.carpeta ? leerDesafio(materia, t.desafio, idioma) : null,
 }));
-const hayUnidades = tramos.some((t) => t.tipo === "unidad");
+
 const rango = (clases: ClaseEnMateria[]) => {
   const ns = clases.map((c) => c.numero);
   if (ns.length === 1) return t("rango.una", { n: ns[0] });
@@ -66,9 +60,6 @@ const comun = materia.comun
       carreras: enLista(idioma, carrerasQueUsan(materia, idioma).map((c) => `<a href="${urlEn(idioma)(c, "tramos", materia.id)}">${escapar(c.titulo)}</a>`)),
     })
   : null;
-// La evaluación (evaluacion en materia.json) tiene su propia página; acá va un resumen de una línea de cómo se aprueba,
-// después del programa. Si la materia todavía no tiene clases, la evaluación no se muestra como un paso: queda al final,
-// cerrada, para quien ya sabe del tema y quiere probarse igual.
 const regla = reglaEvaluacion(materia);
 const conClases = tieneClases(materia);
 const hrefEvaluarte = materia.evaluacion ? urlEn(idioma)(materia.carrera, "tramos", materia.id, "evaluarte") : null;
@@ -79,21 +70,13 @@ const partesRegla = regla
   ? [regla.verdaderoFalso && t("materia.aprobar.vf"), regla.pares.length > 0 && t("materia.aprobar.casos")].filter((x): x is string => !!x)
   : [];
 const resumenRegla = partesRegla.length ? t("materia.aprobar.resumen") : null;
-// Los casos para resolver: las primeras clases escritas, con su decisión antes de leer si la tienen.
-const CASOS = 3;
 const escritas = materia.clases.filter((c) => c.carpeta);
-const conDecision = (clases: ClaseEnMateria[]) => clases.slice(0, CASOS).map((c) => ({ clase: c, decision: decisionDe(leerClase(materia, c, idioma)) }));
-const casos = conDecision(escritas);
 // Las clases para profundizar se pueden ocultar (lib/niveles.ts): lo que depende de cuáles se ven va en las dos versiones.
 const profundas = materia.clases.filter(esProfunda).length;
 const aLaVista = visibles(materia.clases);
 const escritasALaVista = visibles(escritas);
 // Por dónde empezar: la primera que no es para profundizar, se vean o no. Si son todas para profundizar, la primera, cuando se ven.
 const primera = escritasALaVista[0] ?? escritas[0];
-const versiones = profundas
-  ? [{ clase: "con-profundizar", clases: materia.clases, escritas, casos }, { clase: "sin-profundizar", clases: aLaVista, escritas: escritasALaVista, casos: conDecision(escritasALaVista) }]
-  : [{ clase: undefined, clases: materia.clases, escritas, casos }];
-const hrefClase = (c: ClaseEnMateria) => urlEn(idioma)(materia.carrera, "tramos", materia.id, numero(c));
 // El número del tramo es su lugar en el camino, como en la página del camino.
 const plan = planDeCarrera(materia.carrera, idioma);
 const enElPlan = plan ? enOrden(plan.materias) : [];
@@ -103,8 +86,7 @@ const numeroMateria = lugar >= 0 ? lugar + 1 : undefined;
 const correlativas = correlativasDeTramo(materia, enElPlan[lugar]?.requiere ?? [], idioma);
 // «Qué vas a entender», si el tramo no lo escribe (el formato de antes): los objetivos de sus clases escritas, en orden.
 const objetivosDeClases = escritas.flatMap((c) => (leerClase(materia, c, idioma).objetivos ?? []).map((texto) => ({ texto, class: esProfunda(c) ? "con-profundizar" : undefined })));
-// La bibliografía del tramo: las fichas de su recursos.json, al lado de las tres preguntas.
-const bibliografia = [...leerRecursos(materia, idioma).values()];
+const fuentes = fuentesDeTramo(materia, idioma).length;
 const minutosDe = (c: ClaseEnMateria) => (c.carpeta ? leerClase(materia, c, idioma).minutos : undefined);
 const rotuloDe = (clases: ClaseEnMateria[], horas?: number, ocultas = false) => [
   numeroMateria !== undefined ? t("materia.numero", { n: numeroMateria }) : null,
@@ -116,141 +98,70 @@ const rotuloDe = (clases: ClaseEnMateria[], horas?: number, ocultas = false) => 
 const rotulo = profundas
   ? `<span class="con-profundizar">${escapar(rotuloDe(materia.clases, materia.horas))}</span><span class="sin-profundizar">${escapar(rotuloDe(aLaVista, horasSinProfundizar(materia.horas, materia.clases.map((c) => ({ nivel: c.nivel, minutos: minutosDe(c) }))), true))}</span>`
   : escapar(rotuloDe(materia.clases, materia.horas));
-const desafiosN = (materia.desafios ?? []).length;
-const programa = (n: number, ocultas: boolean) => {
-  const clases = ocultas && !n ? t("profundizar.tramoCorto") : t(ocultas ? "profundizar.aLaVista" : "materia.clasesN", { n });
-  const clave = ocultas ? "profundizar" : "materia";
-  return desafiosN ? t(`${clave}.programaConDesafios`, { clases, desafios: t("materia.desafiosN", { n: desafiosN }) }) : t(`${clave}.programa`, { clases });
-};
 ---
 
-<Pagina titulo={materia.titulo} idioma={idioma} cabecera="hero" rotulo={rotulo} descripcion={materia.objetivo}>
+<Pagina titulo={materia.titulo} idioma={idioma} ancho="lectura" rotulo={rotulo} descripcion={materia.objetivo}>
   <Fragment slot="bajada">
     <p class="bajada">{materia.objetivo}</p>
     {materia.objetivo_con_niveles && <p class="bajada gufa-objetivo-esenciales">{materia.objetivo_con_niveles}</p>}
-    {comun && <p class="gufa-nota gufa-materia-comun" set:html={comun} />}
-    {
-      (escritas[0] || (hrefEvaluarte && conClases)) && (
-        <div class="acciones">
-          {primera && <a class:list={["btn", { "con-profundizar": esProfunda(primera) }]} href={hrefClase(primera)}>{t("materia.empezar", { n: numero(primera) })} →</a>}
-          {hrefEvaluarte && conClases && <a class="btn secundario" href="#aprobar">{t("materia.aprobar.titulo")}</a>}
-        </div>
-      )
-    }
   </Fragment>
-  <img slot="arte" class="arte" src="/ilustraciones/bici.svg" alt="" width="460" height="300" />
-
   {hrefEvaluarte && <span hidden data-evaluarte={hrefEvaluarte} />}
-  <AvisoIdioma estado={estadoMateria(materia, idioma)} idioma={idioma} />
-
-  {profundas > 0 && <FiltroProfundizar idioma={idioma} camino={materia.carrera} n={profundas} donde="tramo" />}
-
-  {
-    casos.length > 0 ? (
-      <section class="seccion gufa-materia-casos" aria-labelledby="clases">
-        <h2 id="clases">{t(escritasALaVista.length ? "materia.casos" : "materia.clases")}</h2>
-        {!escritasALaVista.length && (
-          <div class="gufa-aviso gufa-oculta sin-profundizar">
-            <p>{t(aLaVista.length ? "profundizar.soloPlan" : "profundizar.tramoOculto")}</p>
-            <MostrarProfundizar idioma={idioma} camino={materia.carrera} foco="#profundizar input" />
-          </div>
-        )}
-        {versiones.map((v) => v.casos.length > 0 && <ul class:list={["tarjetas gufa-casos", v.clase]}>
-          {v.casos.map(({ clase: c, decision }) => (
-            <li class:list={["tarjeta", { activa: c.numero === primera?.numero }]}>
-              <span class="num sol" aria-hidden="true">{numero(c)}</span>
-              <h3 class="tarjeta-titulo">
-                <a class="tarjeta-link" href={hrefClase(c)}>{c.titulo}</a>
-              </h3>
-              {decision ? (
-                <p class="tarjeta-texto">
-                  <span class="gufa-casos-antes">{t("materia.antesDeLeer")}</span> <span lang={decision.idioma !== idioma ? decision.idioma : undefined} set:html={enLinea(quitarRotulo(decision.enunciado))} />
-                </p>
-              ) : (
-                c.practica && <p class="tarjeta-texto" set:html={enLinea(c.practica)} />
-              )}
-              <span class="ir" aria-hidden="true">↗</span>
-            </li>
-          ))}
-        </ul>)}
-      </section>
-    ) : (
-      <section class="seccion" aria-labelledby="clases">
-        <h2 id="clases">{t(hayUnidades ? "materia.unidades" : "materia.clases")}</h2>
-        <p class="lead">{t("materia.sinClases")}</p>
-      </section>
-    )
-  }
-
-  <div class="gufa-materia-plegables">
-    <details class="plegable gufa-programa" id="programa" open={casos.length === 0 ? true : undefined}>
-      <summary>{versiones.map((v) => <span class={v.clase}>{programa(v.clases.length, v.clase === "sin-profundizar")}</span>)}</summary>
-      {hayUnidades && <p class="gufa-nota">{t("materia.unidadesIntro")}</p>}
-      {
-        tramos.map((tr) =>
-          tr.tipo === "unidad" ? (
-            <section class="gufa-unidad" aria-labelledby={`unidad-${tr.desafio.numero}`}>
-              <h3 class="gufa-unidad-titulo" id={`unidad-${tr.desafio.numero}`}>
-                {t("materia.unidad", { n: tr.desafio.numero })} <span class="gufa-nota">· {tr.clases.some(esProfunda) ? <><span class="con-profundizar">{rango(tr.clases)}</span><span class="sin-profundizar">{visibles(tr.clases).length ? rango(visibles(tr.clases)) : t("profundizar.unidad")}</span></> : rango(tr.clases)}</span>
-              </h3>
-              <ol class="filas gufa-clases">
-                {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} idioma={idioma} idiomas={enIdiomas(c)} />)}
-                <li class={`fila gufa-unidad-desafio ${tr.escrito ? "disponible" : "planificada"}`}>
-                  <span class="num sol" aria-hidden="true">D{tr.desafio.numero}</span>
-                  <span class="fila-cuerpo">
-                    <span class="gufa-unidad-rotulo">{t("materia.desafio", { n: tr.desafio.numero })}</span>
-                    {tr.escrito ? (
-                      <a class="fila-titulo" href={urlEn(idioma)(materia.carrera, "tramos", materia.id, "desafios", String(tr.desafio.numero).padStart(2, "0"))}>{tr.desafio.titulo}</a>
-                    ) : (
-                      <span class="fila-titulo">{tr.desafio.titulo}</span>
-                    )}
-                    {tr.escrito && <span class="fila-nota">{alrededor(tr.escrito.minutos, t)}</span>}
-                    {!tr.escrito && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
-                    {tr.escrito && tr.escrito.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${tr.escrito.estado ?? "borrador"}`)}</span>}
-                  </span>
-                </li>
-              </ol>
-            </section>
-          ) : (
+  <section class="gufa-programa" id="programa" aria-labelledby="clases">
+    <h2 id="clases">{t("recorridoTramo.clases")}</h2>
+    {fuentes > 0 && (
+      <a class="gufa-bibliografia-tramo" href={urlEn(idioma)(materia.carrera, "tramos", materia.id, "bibliografia")}>
+        {t("recorridoTramo.bibliografia")} · {t("recorridoTramo.fuentes", { n: fuentes })}
+      </a>
+    )}
+    {profundas > 0 && <FiltroProfundizar idioma={idioma} camino={materia.carrera} n={profundas} donde="tramo" />}
+    {!escritas.length && <p class="lead">{t("materia.sinClases")}</p>}
+    {escritas.length > 0 && !escritasALaVista.length && (
+      <div class="gufa-aviso gufa-oculta sin-profundizar">
+        <p>{t(aLaVista.length ? "profundizar.soloPlan" : "profundizar.tramoOculto")}</p>
+        <MostrarProfundizar idioma={idioma} camino={materia.carrera} foco="#profundizar input" />
+      </div>
+    )}
+    {
+      tramos.map((tr) =>
+        tr.tipo === "unidad" ? (
+          <section class="gufa-unidad" aria-labelledby={`unidad-${tr.desafio.numero}`}>
+            <h3 class="gufa-unidad-titulo" id={`unidad-${tr.desafio.numero}`}>
+              {t("materia.unidad", { n: tr.desafio.numero })} <span class="gufa-nota">· {tr.clases.some(esProfunda) ? <><span class="con-profundizar">{rango(tr.clases)}</span><span class="sin-profundizar">{visibles(tr.clases).length ? rango(visibles(tr.clases)) : t("profundizar.unidad")}</span></> : rango(tr.clases)}</span>
+            </h3>
             <ol class="filas gufa-clases">
-              {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} idioma={idioma} idiomas={enIdiomas(c)} />)}
-            </ol>
-          ),
-        )
-      }
-    </details>
-    <TresPreguntas preguntas={materia} idioma={idioma} correlativas={correlativas} objetivos={objetivosDeClases} estilo="plegable" />
-    {
-      bibliografia.length > 0 && (
-        <details class="plegable gufa-bibliografia-tramo">
-          <summary>
-            {t("materia.bibliografia")} <span class="gufa-nota">· {t("clase.obras", { n: bibliografia.length })}</span>
-          </summary>
-          <ul class="gufa-obras">
-            {bibliografia.map((r) => (
-              <li class="gufa-obra">
-                <a href={r.url} target="_blank" rel="noopener noreferrer" hreflang={r.idioma}>
-                  {r.titulo ?? r.url}
-                </a>
-                <span class="gufa-obra-para" set:html={enLinea(r.por_que)} />
+              {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} primera={c === primera} idioma={idioma} idiomas={enIdiomas(c)} />)}
+              <li class={`fila gufa-unidad-desafio ${tr.escrito ? "disponible" : "planificada"}`}>
+                <span class="num sol" aria-hidden="true">D{tr.desafio.numero}</span>
+                <span class="fila-cuerpo">
+                  <span class="gufa-unidad-rotulo">{t("materia.desafio", { n: tr.desafio.numero })}</span>
+                  {tr.escrito ? (
+                    <a class="fila-titulo" href={urlEn(idioma)(materia.carrera, "tramos", materia.id, "desafios", String(tr.desafio.numero).padStart(2, "0"))}>{tr.desafio.titulo}</a>
+                  ) : (
+                    <span class="fila-titulo">{tr.desafio.titulo}</span>
+                  )}
+                  {tr.escrito && <span class="fila-nota">{alrededor(tr.escrito.minutos, t)}</span>}
+                  {!tr.escrito && <span class="gufa-etiqueta">{t("etiqueta.porEscribir")}</span>}
+                  {tr.escrito && tr.escrito.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${tr.escrito.estado ?? "borrador"}`)}</span>}
+                </span>
               </li>
-            ))}
-          </ul>
-        </details>
+            </ol>
+          </section>
+        ) : (
+          <ol class="filas gufa-clases">
+            {tr.clases.map((c) => <ClaseDelPlan materia={materia} clase={c} primera={c === primera} idioma={idioma} idiomas={enIdiomas(c)} />)}
+          </ol>
+        ),
       )
     }
-    {
-      materia.contenidos && (
-        <details class="plegable">
-          <summary>{t("materia.contenidos")}</summary>
-          <ul>{materia.contenidos.map((x) => <li set:html={enLinea(x)} />)}</ul>
-        </details>
-      )
-    }
+  </section>
+  <AvisoIdioma estado={estadoMateria(materia, idioma)} idioma={idioma} />
+  {comun && <p class="gufa-nota gufa-materia-comun" set:html={comun} />}
+  <div class="gufa-tramo-info">
+    <TresPreguntas preguntas={materia} idioma={idioma} correlativas={correlativas} objetivos={objetivosDeClases} estilo="tramo" />
     {
       materia.proyecto && (
-        <details class="plegable gufa-mas-adelante" id="proyecto" open={!!materia.evaluacion}>
-          <summary>{t("materia.proyecto")}</summary>
+        <section class="gufa-mas-adelante" id="proyecto">
+          <h2>{t("materia.proyecto")}</h2>
           <p class="gufa-nota">{introPropia}</p>
           <p set:html={enLinea(materia.proyecto)} />
           {validar?.lista && (
@@ -265,30 +176,27 @@ const programa = (n: number, ocultas: boolean) => {
             <section class="gufa-examinador" aria-labelledby="proyecto-prompt">
               <h3 id="proyecto-prompt">{t("materia.validar.prompt")}</h3>
               <p>{t("materia.validar.instrucciones")}</p>
-              <details>
-                <summary>{t("evaluarte.examinador.rotulo")}</summary>
-                <textarea class="gufa-texto" readonly rows="10" spellcheck="false" aria-label={t("evaluarte.examinador.rotulo")} data-consigna>{validar.prompt}</textarea>
-              </details>
+              <textarea class="gufa-texto" readonly rows="10" spellcheck="false" aria-label={t("evaluarte.examinador.rotulo")} data-consigna>{validar.prompt}</textarea>
               <button type="button" class="gufa-boton" data-copiar data-si={t("evaluarte.examinador.copiado")} data-no={t("evaluarte.examinador.noCopiado")}>{t("evaluarte.examinador.copiar")}</button>
               <p class="gufa-nota" role="status" data-copiado />
             </section>
           )}
-        </details>
+        </section>
       )
     }
     {
       materia.evaluacion_sin_ia && (
-        <details class="plegable gufa-mas-adelante">
-          <summary>{t("materia.evaluacion")}</summary>
+        <section class="gufa-mas-adelante">
+          <h2>{t("materia.evaluacion")}</h2>
           <p class="gufa-nota">{introPropia}</p>
           <p set:html={enLinea(materia.evaluacion_sin_ia)} />
-        </details>
+        </section>
       )
     }
     {
       hrefEvaluarte && !conClases && (
-        <details class="plegable gufa-probarte" id="probarte">
-          <summary>{t("materia.probarte.titulo")}</summary>
+        <section class="gufa-probarte" id="probarte">
+          <h2>{t("materia.probarte.titulo")}</h2>
           <p>{t("materia.probarte.texto")}</p>
           {resumenRegla && (
             <>
@@ -299,7 +207,7 @@ const programa = (n: number, ocultas: boolean) => {
           <p>
             <a class="btn" href={hrefEvaluarte}>{t("materia.aprobar.ir")} →</a>
           </p>
-        </details>
+        </section>
       )
     }
   </div>
@@ -345,36 +253,22 @@ const programa = (n: number, ocultas: boolean) => {
 </script>
 
 <style is:global>
-  .hero .gufa-objetivo-esenciales {
-    margin-top: 0.75rem;
+  .gufa-programa, .gufa-tramo-info > section {
+    margin-top: 1.5rem;
   }
-  .gufa-materia-comun {
-    margin-top: 0.75rem;
+  .gufa-tramo-info > section {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--linea);
   }
-  .gufa-materia-casos .gufa-casos {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  .gufa-tramo-info h2, .gufa-programa h2 {
+    margin-bottom: 0.5rem;
   }
-  .gufa-casos-antes {
-    display: block;
-    margin-bottom: 0.2rem;
-    font-size: var(--t-xs);
-    font-weight: 800;
-    letter-spacing: 0.13em;
-    text-transform: uppercase;
-    color: var(--acento);
-  }
-  .gufa-casos .tarjeta-texto p {
-    display: inline;
-  }
-  .gufa-materia-plegables {
-    margin-top: 2rem;
-  }
-  .gufa-materia-plegables .plegable:last-child {
-    border-bottom: 1px solid var(--linea);
-  }
-  .gufa-programa > .gufa-nota {
-    max-width: 65ch;
+  .gufa-bibliografia-tramo {
+    display: inline-block;
     margin-bottom: 1rem;
+  }
+  .gufa-materia-comun, .gufa-objetivo-esenciales {
+    margin-top: 1rem;
   }
   .gufa-unidad + .gufa-unidad,
   .gufa-unidad + .gufa-clases {

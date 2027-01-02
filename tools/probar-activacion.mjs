@@ -287,7 +287,7 @@ async function probar(navegador, base, pre, width, caso) {
   // Sin nada hecho, prender o apagar el filtro no aprueba ni guarda nada.
   const A = await abrir();
   // El segundo párrafo del objetivo: solo en el camino prendido, y con el filtro en cualquiera de las dos posiciones.
-  const parrafos = () => A.locator(".hero p.bajada").evaluateAll((xs) => xs.filter((x) => x.checkVisibility()).map((x) => x.textContent));
+  const parrafos = () => A.locator(".cabecera p.bajada").evaluateAll((xs) => xs.filter((x) => x.checkVisibility()).map((x) => x.textContent));
   const descripcion = () => A.locator('meta[name="description"]').getAttribute("content");
   for (const [cual, camino, hay] of [["con", "prendido", true], ["con", "apagado", false], ["sin", "prendido", false]]) {
     await version(A, cual);

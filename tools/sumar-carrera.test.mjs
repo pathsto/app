@@ -136,6 +136,9 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.deepEqual(tramos.slice(0, 3).map((m) => m[1]), ["leer", "contar", "medir"]);
     assert.equal(camino.match(/gufa-camino-tramo[^"]* siguiente"/g)?.length, 1, "uno solo es el siguiente");
     assert.match(camino, /<span class="gufa-seguir-aca">Seguí por acá<\/span>/);
+    const recorrido = /<ol class="filas gufa-tramos"[^]*?<\/ol>/.exec(camino)[0];
+    assert.doesNotMatch(recorrido, /<details/);
+    assert.deepEqual([...recorrido.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]), ["leer", "contar", "medir"].map((id) => `/ejemplo/tramos/${id}/`));
     // «Elegí un apodo» es la pregunta del alias (PreguntaAlias.astro), no un recorrido: se saca solo esa frase.
     assert.doesNotMatch(camino.replace("Elegí un apodo", ""), /Por dónde empezar|elegí|elegir/i, "nada sugiere elegir un recorrido");
     // «Seguí donde quedaste» nombra la clase por su título. Sin título en inglés, por su tramo y su número: no mezcla idiomas.
@@ -167,10 +170,22 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     const contar = pagina("ejemplo/tramos/contar");
     for (const p of ["saber-antes", "entender", "construir"]) assert.match(contar, new RegExp(`data-pregunta="${p}"`), `el tramo muestra ${p}`);
     assert.match(contar, /Cómo comprobar que anda:<\/strong> Compará su resultado con wc -l/);
-    assert.match(contar, /Bibliografía del tramo/);
+    assert.match(contar, /Bibliografía completa del tramo · 3 fuentes/);
+    for (const pre of ["", "en/"]) {
+      const ruta = pre + "ejemplo/tramos/contar";
+      assert.ok(pagina(ruta).includes('href="/' + ruta + '/bibliografia/"'));
+      const fuentes = pagina(ruta + "/bibliografia");
+      for (const obra of ["articulo", "video", "manual"]) {
+        assert.equal(fuentes.split('href="https://ejemplo.invalid/' + obra + '"').length, 2);
+      }
+      const nombre = pre ? "Class 01: Counting lines: an example class" : "Clase 01: Contar renglones: una clase de ejemplo";
+      assert.equal(fuentes.split(`aria-label="${nombre}"`).length - 1, 3);
+      assert.match(fuentes, /href="#para-profundizar"[^]*?<h2 id="para-profundizar"/);
+      assert.doesNotMatch(fuentes, /<details/);
+    }
     assert.match(
       pagina("ejemplo/tramos/medir"),
-      /data-pregunta="saber-antes"><summary>Qué conviene saber antes<\/summary><ul><li>«<a href="\/ejemplo\/tramos\/contar\/">Contar cosas \(ficticia\)<\/a>»: qué cuenta como un renglón/,
+      /data-pregunta="saber-antes"><h2>Qué conviene saber antes<\/h2><ul><li>«<a href="\/ejemplo\/tramos\/contar\/">Contar cosas \(ficticia\)<\/a>»: qué cuenta como un renglón/,
       "sin saber_antes, sale de las correlativas: su enlace y su «qué vas a entender»",
     );
     // En la clase, «Qué conviene saber antes» va arriba, antes de la previa, en una línea; las otras dos, al final.
@@ -211,7 +226,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     for (const [ruta, dice] of [["", "&lt;b&gt;nada&lt;/b&gt;"], ["en/", "&lt;b&gt;nothing&lt;/b&gt;"]]) {
       const enunciado = /<h2 id="decision-titulo"[^>]*>([^]*?)<\/h2>/.exec(pagina(`${ruta}ejemplo/tramos/contar/01`))[1];
       assert.ok(enunciado.includes(dice) && enunciado.includes("<code>uno</code>"), enunciado);
-      const caso = /<span class="gufa-casos-antes">[^]*?<\/p>/.exec(pagina(`${ruta}ejemplo/tramos/contar`))?.[0] ?? "";
+      const caso = /<a class="fila-titulo" data-inicio[^]*?<\/li>/.exec(pagina(`${ruta}ejemplo/tramos/contar`))?.[0] ?? "";
       assert.ok(caso.includes(dice) && caso.includes("<code>uno</code>"), caso);
     }
     // El HTML de los textos de un JSON se lee como está escrito (site/src/lib/datos-md.ts): en un chequeo, en el verdadero o
@@ -233,7 +248,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       }
     }
     // Un tramo en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: los objetivos de sus clases.
-    assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Estimar cuánta agua lleva una maceta/);
+    assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"><h2>Al terminar vas a poder<\/h2><ul><li>Estimar cuánta agua lleva una maceta/);
 
     // El curso en cápsulas, sumado con una línea en "capsulas".
     assert.match(portada, /href="\/capsulas\/capsulas-ficticias\/"/, "la portada enlaza el curso en cápsulas");

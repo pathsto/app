@@ -1,6 +1,6 @@
 ---
 // Debajo del encabezado, en las páginas de una carrera: dónde estás (la carrera y la materia, como enlaces) y, plegadas,
-// las otras páginas de la materia (su programa, sus clases, sus desafíos y su evaluación) o, en la presentación y el
+// las otras páginas de la materia (su programa, sus clases, sus desafíos y su evaluación) o, en el
 // mapa de la carrera, sus materias por paso. Lo arma src/lib/barra.ts con el índice de la carrera: no repite el árbol de
 // todas las carreras en cada página. Se abre sin JavaScript (<details>). En una clase o un desafío, en lugar de esa lista
 // va el botón «Contenidos», que abre la barra de contenidos de la materia (src/components/Contenidos.astro). Es un enlace
@@ -23,9 +23,13 @@ if (!carrera) return;
 const presentacion = carrera.entries.find((e) => e.type === "link")!;
 const materia = carrera.entries.find((e): e is Grupo => e.type === "group" && e.entries.some((x) => x.type === "link" && x.label === t("barra.programa")));
 const programa = materia?.entries.find((e) => e.type === "link");
+// El camino y el tramo ya son índices. La bibliografía solo necesita las migas de vuelta.
+if (presentacion.type === "link" && presentacion.isCurrent) return;
+const enTramo = programa?.type === "link" && programa.isCurrent;
+const enBibliografia = materia && Astro.url.pathname.endsWith("/bibliografia/");
 const migas = [
   { texto: carrera.label, href: presentacion.type === "link" ? presentacion.href : undefined },
-  ...(materia ? [{ texto: materia.label, href: programa?.type === "link" ? programa.href : undefined }] : []),
+  ...(materia && !enTramo ? [{ texto: materia.label, href: programa?.type === "link" ? programa.href : undefined }] : []),
 ];
 const titulo = materia ? t("navegacion.materia") : t("navegacion.carrera");
 const lista = materia ? materia.entries : carrera.entries;
@@ -39,7 +43,7 @@ const abierta = (e: Entrada): boolean => (e.type === "link" ? e.isCurrent : e.en
       <a class="gufa-contenidos-abrir" href="#contenidos" aria-controls="contenidos">
         {t("contenidos.boton")}
       </a>
-    ) : (
+    ) : !enTramo && !enBibliografia && (
       <details class="indice">
         <summary>{titulo}</summary>
         <ul>

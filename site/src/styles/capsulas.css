@@ -212,7 +212,8 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 .cap-capsula > article {
   display: contents;
 }
-.cap-tarjeta {
+.cap-tarjeta,
+.cap-mazo > .cap-fin {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -223,12 +224,22 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   scroll-snap-align: start;
   scroll-snap-stop: always;
 }
+.cap-mazo > .cap-fin {
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+  scroll-snap-stop: normal;
+}
 .cap-panel,
-.cap-tarjeta > article {
+.cap-tarjeta > article,
+.cap-mazo > .cap-fin > article {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
   justify-content: center;
+}
+.cap-mazo > .cap-fin > article {
+  justify-content: flex-start;
+  border-radius: var(--radio-grande);
 }
 .cap-panel > .cap-pasos {
   margin-bottom: auto;
@@ -240,6 +251,7 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   display: none;
 }
 .cap-tarjeta:focus,
+.cap-mazo > .cap-fin:focus,
 .cap-capsula:focus {
   outline: none;
 }
@@ -249,7 +261,8 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   outline-offset: 0.4rem;
   border-radius: var(--radio);
 }
-.cap-tarjeta:focus-visible > :is(article, .cap-panel) {
+.cap-tarjeta:focus-visible > :is(article, .cap-panel),
+.cap-mazo > .cap-fin:focus-visible > article {
   outline: 3px solid var(--acento);
   outline-offset: 4px;
 }
@@ -1049,21 +1062,57 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   }
 }
 
-/* --- Fuentes y el paso a la siguiente. */
+/* --- Fuentes al cierre de la unidad (abiertas, sin acordeón) y el paso a la siguiente. */
 .cap-fuentes {
-  margin-top: 1.25rem;
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--linea);
   font-size: var(--t-sm);
+  line-height: 1.5;
   color: var(--suave);
+  text-align: start;
 }
-.cap-fuentes > summary,
+.cap-fuentes > h3 {
+  margin: 0 0 0.75rem;
+  font-size: var(--t-base);
+  font-weight: 750;
+  color: var(--tinta);
+}
+.cap-fuentes-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.9rem;
+}
+.cap-fuente-obra {
+  margin: 0;
+  color: var(--tinta);
+}
+.cap-fuente-obra a {
+  font-weight: 650;
+}
+.cap-fuente-notas {
+  margin: 0.35rem 0 0;
+  padding-inline-start: 0.9rem;
+  list-style: none;
+  border-inline-start: 2px solid var(--linea);
+  display: grid;
+  gap: 0.3rem;
+}
+.cap-fuente-notas li {
+  margin: 0;
+}
+.cap-fuente-parte {
+  font-weight: 700;
+  color: var(--tinta);
+}
 .cap-respuesta > summary {
   list-style: none;
 }
-.cap-fuentes > summary::-webkit-details-marker,
 .cap-respuesta > summary::-webkit-details-marker {
   display: none;
 }
-.cap-fuentes > summary::before,
 .cap-respuesta > summary::before {
   content: "+";
   width: 1rem;
@@ -1071,23 +1120,8 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   font-weight: 800;
   text-align: center;
 }
-.cap-fuentes[open] > summary::before,
 .cap-respuesta[open] > summary::before {
   content: "−";
-}
-.cap-fuentes > summary {
-  min-height: 2.75rem;
-  display: flex;
-  align-items: center;
-  font-weight: 700;
-  cursor: pointer;
-}
-.cap-fuentes ul {
-  margin: 0;
-  padding-left: 1.2rem;
-}
-.cap-fuentes li + li {
-  margin-top: 0.4rem;
 }
 .cap-siguiente,
 .cap-volver {
@@ -1105,13 +1139,15 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
 /* En compu, una columna centrada y cada tarjeta, una diapositiva: el panel redondeado, con el fondo de su tipo, del alto
    de la pantalla. */
 @media (min-width: 48rem) {
-  .cap-tarjeta {
+  .cap-tarjeta,
+  .cap-mazo > .cap-fin {
     margin: 0;
     padding: 1rem 0;
     background: none;
   }
   .cap-panel,
-  .cap-tarjeta > article {
+  .cap-tarjeta > article,
+  .cap-mazo > .cap-fin > article {
     padding: 1.75rem clamp(2rem, 5vw, 3.5rem) 2.5rem;
     border: 1px solid var(--linea);
     border-radius: 1.5rem;
@@ -1240,7 +1276,8 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   .cap-siguiente {
     display: none;
   }
-  .cap-tarjeta {
+  .cap-tarjeta,
+  .cap-mazo > .cap-fin {
     min-height: 0;
   }
 }

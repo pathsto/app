@@ -143,25 +143,43 @@ const datos = {
   repasoDe: { one: t("capsulas.repasoDe", { n: 1, titulo: "{titulo}" }), other: t("capsulas.repasoDe", { n: "{n}", titulo: "{titulo}" }) },
   progresoAca: { one: t("capsulas.progresoAca", { n: 1, aca: "{aca}", total: "{total}" }), other: t("capsulas.progresoAca", { n: "{n}", aca: "{aca}", total: "{total}" }) },
 };
-// Las fuentes de la unidad reunidas en un solo control, sin repetir el mismo recurso en cada cápsula.
+// Las fuentes de la unidad reunidas en un solo bloque al cierre (#cap-fin): un enlace por recurso y todas las
+// indicaciones para_que distintas identificando a qué cápsula(s) o parte(s) corresponden (agrupando las idénticas).
+// Solo si ninguna cápsula de la unidad aporta para_que para un recurso, se usa ficha.por_que.
 const fuentesUnidad = (() => {
-  const porRef = new Map<string, { ficha: NonNullable<ReturnType<typeof fichas.get>>; notas: string[] }>();
+  type NotaFuente = { partes: { num: string; titulo: string }[]; texto: string };
+  const porRef = new Map<string, { ficha: NonNullable<ReturnType<typeof fichas.get>>; notas: Map<string, NotaFuente> }>();
   for (const c of lista) {
+    const num = String(c.posicion).padStart(2, "0");
     for (const f of c.fuentes) {
       const ficha = fichas.get(f.ref);
       if (!ficha) continue;
       let entrada = porRef.get(f.ref);
       if (!entrada) {
-        entrada = { ficha, notas: [] };
+        entrada = { ficha, notas: new Map() };
         porRef.set(f.ref, entrada);
       }
-      if (f.para_que && !entrada.notas.includes(f.para_que)) entrada.notas.push(f.para_que);
+      const texto = f.para_que?.trim();
+      if (!texto) continue;
+      let grupo = entrada.notas.get(texto);
+      if (!grupo) {
+        grupo = { partes: [], texto };
+        entrada.notas.set(texto, grupo);
+      }
+      if (!grupo.partes.some((p) => p.num === num)) grupo.partes.push({ num, titulo: c.titulo });
     }
   }
-  return [...porRef.values()].map(({ ficha, notas }) => ({
-    ficha,
-    nota: notas.length === 1 ? notas[0] : ficha.por_que || notas.join(" "),
-  }));
+  return [...porRef.values()].map(({ ficha, notas }) => {
+    const listaNotas = [...notas.values()].map(({ partes, texto }) => ({
+      etiqueta: partes.length === 1 ? `${partes[0].num} · ${partes[0].titulo}` : partes.map((p) => p.num).join(", "),
+      texto,
+    }));
+    return {
+      ficha,
+      notas: listaNotas,
+      resumen: listaNotas.length === 0 ? ficha.por_que : undefined,
+    };
+  });
 })();
 ---
 
@@ -443,7 +461,7 @@ const fuentesUnidad = (() => {
           );
         })
       }
-      <li class:list={[{ "cap-tarjeta": !lecciones }, "cap-fin", `cap-u-${color}`]} id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo">
+      <li class:list={[{ "cap-tarjeta": !lecciones && !fuentesUnidad.length }, "cap-fin", `cap-u-${color}`]} id="cap-fin" tabindex="-1" aria-labelledby="cap-fin-titulo">
         <article>
           <svg class="cap-ilustracion" aria-hidden="true" viewBox="0 0 96 96"><use href="#cap-d-meta" /></svg>
           <h2 id="cap-fin-titulo">{alFin.que}</h2>
@@ -467,16 +485,27 @@ const fuentesUnidad = (() => {
           )}
           {siguiente && !siguienteConMaterial && <p class="gufa-nota">{t("capsulas.enPreparacion", { n: siguiente.numero, titulo: siguiente.titulo })}</p>}
           {fuentesUnidad.length > 0 && (
-            <details class="cap-fuentes">
-              <summary>{t("capsulas.fuentes")}</summary>
-              <ul>
-                {fuentesUnidad.map(({ ficha, nota }) => (
+            <section class="cap-fuentes" aria-labelledby="cap-fin-fuentes">
+              <h3 id="cap-fin-fuentes">{t("capsulas.fuentes")}</h3>
+              <ul class="cap-fuentes-lista">
+                {fuentesUnidad.map(({ ficha, notas, resumen }) => (
                   <li>
-                    <a href={ficha.url} hreflang={ficha.idioma}>{ficha.titulo ?? ficha.url}</a>, {ficha.autor}.{nota && <> <span set:html={mdLinea(nota)} /></>}
+                    <p class="cap-fuente-obra">
+                      <a href={ficha.url} hreflang={ficha.idioma}>{ficha.titulo ?? ficha.url}</a>, {ficha.autor}.{resumen && <> <span set:html={mdLinea(resumen)} /></>}
+                    </p>
+                    {notas.length > 0 && (
+                      <ul class="cap-fuente-notas">
+                        {notas.map(({ etiqueta, texto }) => (
+                          <li>
+                            <strong class="cap-fuente-parte">{etiqueta}:</strong> <span set:html={mdLinea(texto)} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>
-            </details>
+            </section>
           )}
         </article>
       </li>

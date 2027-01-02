@@ -284,6 +284,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
       }
     }
     if (aca) llegoA(aca);
+    medirSnap();
   }
   // El texto se pliega solo con «Ya leí» o al quedarse en la primera pregunta después de haber parado en la última tarjeta
   // de texto: un desplazamiento que cruza tarjetas (un gesto fuerte, la tecla Fin) no pliega nada ni saltea texto sin leer.
@@ -301,7 +302,9 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
   function medirSnap() {
     const alto = innerHeight - altoHilo();
     // offsetHeight y no scrollHeight, que suma lo que la animación de entrada (cap-entra) corre hacia abajo en las que no se ven.
-    const noEntra = visibles().some((x) => x.offsetHeight > alto + 2);
+    const fin = mazo.querySelector<HTMLElement>("#cap-fin");
+    const enFinLargo = !!fin && !fin.hidden && fin.offsetHeight > alto + 2 && fin.getBoundingClientRect().top < innerHeight && fin.getBoundingClientRect().bottom > alto;
+    const noEntra = enFinLargo || visibles().some((x) => x.offsetHeight > alto + 2);
     if (noEntra) document.documentElement.dataset.snapLibre = "";
     else delete document.documentElement.dataset.snapLibre;
   }
@@ -316,11 +319,14 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
         quieto = window.setTimeout(alParar, 150);
       }, { passive: true });
     }
+    // Cuando #cap-fin con fuentes abiertas supera la pantalla, soltar el encaje al entrar en vista para deslizar sin trabas.
+    const fin = mazo.querySelector<HTMLElement>("#cap-fin");
+    if (fin && "IntersectionObserver" in window) new IntersectionObserver(() => medirSnap()).observe(fin);
     // Si alguna tarjeta a la vista no entra en la pantalla (letra al doble, zoom), el snap deja de ser obligatorio.
     addEventListener("resize", medirSnap);
     // La letra que cambia (ajustes del sistema, zoom de texto) cambia el alto del mazo sin cambiar la ventana.
     if ("ResizeObserver" in window) new ResizeObserver(() => medirSnap()).observe(mazo);
-    // Al abrir o cerrar un desplegable (como las fuentes al final), recalcular el encaje enseguida para no trabar el scroll en celular.
+    // Al abrir o cerrar un desplegable, recalcular el encaje enseguida para no trabar el scroll en celular.
     mazo.addEventListener("toggle", () => medirSnap(), true);
   }
   /** La tarjeta que ocupa la pantalla ahora: la primera cuyo borde de abajo está por debajo del hilo. */
@@ -524,7 +530,7 @@ export async function iniciarCapsulas(raiz: HTMLElement) {
     const destino = document.getElementById(location.hash.slice(1));
     const arriba = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     if (continua && destino && mazo.contains(destino) && Math.abs(destino.getBoundingClientRect().top - arriba) < 100) return destino;
-    return [...mazo.querySelectorAll<HTMLElement>(continua ? ":scope > li" : ".cap-tarjeta")].find((el) => {
+    return [...mazo.querySelectorAll<HTMLElement>(continua ? ":scope > li" : ".cap-tarjeta, #cap-fin")].find((el) => {
       const { top, bottom } = el.getBoundingClientRect();
       return top <= innerHeight / 2 && bottom > innerHeight / 2;
     });

@@ -91,7 +91,7 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
     }
   };
 
-  // --- Qué se ve: con llave o sin ella. Antes de pintar, un script en línea (mi-avance.astro) ya puso data-llave en la
+  // --- Qué se ve: con llave o sin ella. Antes de pintar, un script en línea (mi-avance.html) ya puso data-llave en la
   // raíz; esto lo mantiene al día. Mientras se ofrece recuperar con el link que se abrió, crear y pegar un link no se ven.
   let conLink = false;
   let sinApi = false;
@@ -331,7 +331,7 @@ export function iniciarLlevar(raiz: HTMLElement, dibujada: Promise<void>) {
   // --- Lo que viene después del #: una llave, o una tarjeta (#alias, #guardar, #recuperar: desde el aviso para guardar,
   // la tarjeta del alias o las cápsulas).
   const segunHash = () => {
-    // Al llegar con #alias, #guardar o #recuperar, el script en línea de mi-avance.astro lo sacó de la dirección (para que
+    // Al llegar con #alias, #guardar o #recuperar, el script en línea de mi-avance.html lo sacó de la dirección (para que
     // el navegador no saltara antes de tiempo) y lo dejó en data-ir.
     const diferido = raiz.dataset.ir;
     delete raiz.dataset.ir;

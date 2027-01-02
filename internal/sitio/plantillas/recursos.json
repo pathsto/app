@@ -1,219 +1,195 @@
 {
   "404": {
-    "file": "pages/404.astro",
     "css": []
   },
   "AvisoGuardar": {
-    "file": "components/AvisoGuardar.astro",
     "css": [
       "styles/avisos.css"
-    ]
+    ],
+    "entrada": "entradas/AvisoGuardar.ts"
   },
   "AvisoIdioma": {
-    "file": "components/AvisoIdioma.astro",
     "css": []
   },
   "CapsulasDibujos": {
-    "file": "components/CapsulasDibujos.astro",
     "css": []
   },
   "ClaseDelPlan": {
-    "file": "components/ClaseDelPlan.astro",
     "css": []
   },
   "Comparacion": {
-    "file": "components/Comparacion.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/Comparacion.ts"
   },
   "Contenidos": {
-    "file": "components/Contenidos.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/Contenidos.ts"
   },
   "DesafioConAsistente": {
-    "file": "components/DesafioConAsistente.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/DesafioConAsistente.ts"
   },
   "ElegirRecorrido": {
-    "file": "components/ElegirRecorrido.astro",
     "css": []
   },
   "Encabezado": {
-    "file": "components/Encabezado.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/Encabezado.ts"
   },
   "FichaRecurso": {
-    "file": "components/FichaRecurso.astro",
     "css": []
   },
   "FilaAtajo": {
-    "file": "components/FilaAtajo.astro",
     "css": []
   },
   "FiltroProfundizar": {
-    "file": "components/FiltroProfundizar.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/FiltroProfundizar.ts"
   },
   "Foro": {
-    "file": "components/Foro.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/Foro.ts"
   },
   "MapaPlan": {
-    "file": "components/MapaPlan.astro",
     "css": []
   },
   "Md": {
-    "file": "components/Md.astro",
     "css": [
       "styles/wikipedia.css"
-    ]
+    ],
+    "entrada": "entradas/Md.ts"
   },
   "Migas": {
-    "file": "components/Migas.astro",
     "css": []
   },
   "MostrarProfundizar": {
-    "file": "components/MostrarProfundizar.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/MostrarProfundizar.ts"
   },
   "Navegacion": {
-    "file": "components/Navegacion.astro",
     "css": []
   },
   "Pie": {
-    "file": "components/Pie.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/Pie.ts"
   },
   "PreguntaAlias": {
-    "file": "components/PreguntaAlias.astro",
     "css": [
       "styles/avisos.css"
-    ]
+    ],
+    "entrada": "entradas/PreguntaAlias.ts"
   },
   "ProfundizarElegido": {
-    "file": "components/ProfundizarElegido.astro",
     "css": []
   },
   "RecorridoAtajo": {
-    "file": "components/RecorridoAtajo.astro",
     "css": []
   },
   "RecorridoElegido": {
-    "file": "components/RecorridoElegido.astro",
     "css": []
   },
   "ResumenCierre": {
-    "file": "components/ResumenCierre.astro",
     "css": []
   },
   "SaberAntes": {
-    "file": "components/SaberAntes.astro",
     "css": []
   },
   "Seguir": {
-    "file": "components/Seguir.astro",
     "css": []
   },
   "TresPreguntas": {
-    "file": "components/TresPreguntas.astro",
     "css": []
   },
   "Video": {
-    "file": "components/Video.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/Video.ts"
   },
   "Pagina": {
-    "file": "layouts/Pagina.astro",
     "css": [
       "styles/taller.css",
       "styles/gufa.css"
     ]
   },
   "correlatividades": {
-    "file": "pages/[...idioma]/[carrera]/correlatividades.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/correlatividades.ts"
   },
   "Camino": {
-    "file": "pages/[...idioma]/[carrera]/index.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/Camino.ts"
   },
   "clase": {
-    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/[clase].astro",
     "css": [
       "styles/lectura.css",
       "styles/contenidos.css"
-    ]
+    ],
+    "entrada": "entradas/clase.ts"
   },
   "paso": {
-    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/[clase]/solucion/[paso].astro",
     "css": [
       "styles/lectura.css"
     ]
   },
   "bibliografia": {
-    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/bibliografia.astro",
     "css": []
   },
   "desafio": {
-    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/desafios/[desafio].astro",
     "css": [
       "styles/contenidos.css"
-    ]
+    ],
+    "entrada": "entradas/desafio.ts"
   },
   "evaluacion": {
-    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/evaluacion.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/evaluacion.ts"
   },
   "evaluarte": {
-    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/evaluarte.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/evaluarte.ts"
   },
   "Tramo": {
-    "file": "pages/[...idioma]/[carrera]/tramos/[materia]/index.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/Tramo.ts"
   },
   "unidad": {
-    "file": "pages/[...idioma]/[coleccion]/[curso]/[unidad].astro",
     "css": [
       "styles/capsulas.css",
       "styles/atajos.css"
-    ]
+    ],
+    "entrada": "entradas/unidad.ts"
   },
   "parte": {
-    "file": "pages/[...idioma]/[coleccion]/[curso]/[unidad]/[parte].astro",
     "css": []
   },
   "Curso": {
-    "file": "pages/[...idioma]/[coleccion]/[curso]/index.astro",
     "css": [
       "styles/capsulas.css",
       "styles/atajos.css"
-    ]
+    ],
+    "entrada": "entradas/Curso.ts"
   },
   "repaso": {
-    "file": "pages/[...idioma]/[coleccion]/[curso]/repaso.astro",
     "css": [
       "styles/capsulas.css",
       "styles/atajos.css"
-    ]
+    ],
+    "entrada": "entradas/repaso.ts"
   },
   "acerca": {
-    "file": "pages/[...idioma]/acerca.astro",
     "css": []
   },
   "atajos": {
-    "file": "pages/[...idioma]/atajos.astro",
     "css": []
   },
   "explorar": {
-    "file": "pages/[...idioma]/explorar.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/explorar.ts"
   },
   "Inicio": {
-    "file": "pages/[...idioma]/index.astro",
     "css": []
   },
   "mi-avance": {
-    "file": "pages/[...idioma]/mi-avance.astro",
-    "css": []
+    "css": [],
+    "entrada": "entradas/mi-avance.ts"
   }
 }

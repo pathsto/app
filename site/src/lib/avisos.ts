@@ -9,8 +9,8 @@
 // pregunta previa, una clase terminada, un repaso, un intento), nunca antes de aprender nada. Si se descarta, vuelve recién con CADA logros más. Lo que hace falta para eso (los logros y si
 // se descartó o se salteó la pregunta del alias) es de este dispositivo: gufa-avisos, sin «:», no viaja.
 //
-// Las funciones puras se prueban con node --test (tools/avisos.test.mjs). Los scripts en línea de PreguntaAlias.astro y
-// AvisoGuardar.astro repiten tocaPreguntar y tocaGuardar para decidir antes de pintar (sin correr la página).
+// Las funciones puras se prueban con node --test (tools/avisos.test.mjs). Los scripts en línea de PreguntaAlias.html y
+// AvisoGuardar.html repiten tocaPreguntar y tocaGuardar para decidir antes de pintar (sin correr la página).
 
 /** El alias, en el avance (viaja). */
 export const CLAVE_ALIAS = "gufa:alias";

@@ -7,5 +7,5 @@ Las dos carpetas van juntas:
 ```sh
 npm run validar -- tools/ejemplo-base
 CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run validar
-CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run dev -w site
+CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run build && npm run local
 ```

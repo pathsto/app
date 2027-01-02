@@ -178,7 +178,7 @@ html:has(.cap-mazo)[data-snap-libre] .cap-tarjeta {
   accent-color: var(--u);
 }
 
-/* Los símbolos de los dibujos (CapsulasDibujos.astro): no ocupan lugar. */
+/* Los símbolos de los dibujos (CapsulasDibujos.html): no ocupan lugar. */
 .cap-dibujos {
   position: absolute;
   width: 0;

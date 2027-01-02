@@ -80,4 +80,4 @@ Una base de `caminos.json` que no está clonada es solo un aviso: si un camino u
 
 Para probar con otras carpetas: `BASES=<carpeta>,<carpeta>` (vacía, ninguna), igual que `CARRERAS`. `npm run validar -- ../base` valida una base sola, y `npm run traducir` lista también lo que falta traducir en las bases.
 
-El camino de ejemplo (`tools/ejemplo`) usa la base de ejemplo (`tools/ejemplo-base`): `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run dev -w site`. El CI y la prueba de navegador las recorren juntas y comprueban que el avance de la clase común quede con el id de la base.
+El camino de ejemplo (`tools/ejemplo`) usa la base de ejemplo (`tools/ejemplo-base`): `CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run build`. El CI y la prueba de navegador las recorren juntas y comprueban que el avance de la clase común quede con el id de la base.

@@ -4,7 +4,7 @@ import { vista } from "../modelo";
 // las otras páginas de la materia (su programa, sus clases, sus desafíos y su evaluación) o, en el
 // mapa de la carrera, sus materias por paso. Lo arma src/lib/barra.ts con el índice de la carrera: no repite el árbol de
 // todas las carreras en cada página. Se abre sin JavaScript (<details>). En una clase o un desafío, en lugar de esa lista
-// va el botón «Contenidos», que abre la barra de contenidos de la materia (src/components/Contenidos.astro). Es un enlace
+// va el botón «Contenidos», que abre la barra de contenidos de la materia (internal/sitio/plantillas/Contenidos.html). Es un enlace
 // a la barra desde el HTML, así su lugar está reservado antes de que cargue el JS; con JS abre el panel.
 import { traductor } from "../traductor";
 import type { Entrada, Grupo } from "../../../site/src/lib/barra";

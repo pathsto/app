@@ -7,7 +7,7 @@
 //     tools/medios.mjs);
 //   - lo tachado va con dos «~»: «~5 y ~8» queda igual;
 //   - la cursiva y la negrita van con asteriscos y separadas de la palabra: «256*1024*1024» y «__pycache__» quedan igual.
-// Lo que se guarda y las huellas salen del texto original, no de acá. No importa nada de Vite: node --test la importa.
+// Lo que se guarda y las huellas salen del texto original, no de acá. No importa el armador: node --test la importa.
 import { Lexer, Marked, type Token, type Tokens } from "marked";
 import { extensionesMedios } from "../../../tools/medios.mjs";
 

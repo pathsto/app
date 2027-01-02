@@ -45,4 +45,4 @@ En todos esos casos el sitio muestra un link común.
 - La ficha es un popover nativo del navegador (`popover` y `popovertarget`), sin JavaScript propio: se cierra con Escape, con su botón × o tocando afuera, y el foco vuelve a la palabra. En compu aparece pegada a la palabra; en celu, abajo y a lo ancho de la pantalla.
 - La ficha tiene el título y el resumen del artículo, el link «Leer el artículo completo en Wikipedia» y la atribución: «Resumen del artículo «…» de Wikipedia, con licencia CC BY-SA 4.0», con links al artículo y a la licencia. El texto de Wikipedia se muestra sin cambios.
 - El resumen va marcado con el idioma del artículo y los textos de la ficha con el de la página. «Escuchar» no lee la ficha.
-- El código está en `tools/wikipedia.mjs` (links, caché y validador), `site/src/lib/wikipedia.ts` (la ficha), `site/src/styles/wikipedia.css` y `site/src/components/Md.astro`, que la aplica a cada Markdown.
+- El código está en `tools/wikipedia.mjs` (links, caché y validador), `site/src/lib/wikipedia.ts` (la ficha), `site/src/styles/wikipedia.css` y `internal/sitio/plantillas/Md.html`, que la aplica a cada Markdown.

@@ -40,7 +40,16 @@ try {
 
 async function probar(navegador, motor, idioma, width) {
   const inicio = `${idioma}/atajos/${plan.id}/`;
-  const contexto = await navegador.newContext({ viewport: { width, height: 800 } });
+  // En macOS WebKit puede enviar el ratón fuera de la ventana tras volver atrás.
+  // El toque sigue comprobando que el control recibe el evento en su posición.
+  const tactil = motor === "webkit" && process.platform === "darwin";
+  const pulsar = (control) => tactil ? control.tap() : control.click();
+  const marcar = async (control) => {
+    if (!tactil) return control.check();
+    await control.tap();
+    assert.ok(await control.isChecked());
+  };
+  const contexto = await navegador.newContext({ hasTouch: tactil, viewport: { width, height: 800 } });
   const page = await contexto.newPage();
   page.setDefaultTimeout(6000);
   const errores = [];
@@ -82,22 +91,22 @@ async function probar(navegador, motor, idioma, width) {
     if (!idioma) for (const texto of [ficha?.requisitos, textos.eleccionNota.split("{")[0]]) assert.ok(cabeza.includes(texto ?? ""), `${caso}: falta «${texto}»`);
     assert.equal(await page.locator("#cap-inicio a").first().getAttribute("href"), `${inicio}${etapa}/`);
     assert.equal(await page.locator("#cap-fin .btn.secundario").getAttribute("href"), `${inicio}#eleccion-${grupo}`);
-    if (width === 390) await page.locator(".recorrido-boton").click();
+    if (width === 390) await pulsar(page.locator(".recorrido-boton"));
     assert.ok(await page.locator("[data-seccion=lectura]").isVisible(), `${caso}: las secciones, en Contenidos`);
-    if (width === 390) await page.locator(".recorrido-boton").click();
+    if (width === 390) await pulsar(page.locator(".recorrido-boton"));
     assert.equal(await page.locator("h3.sr-only, .cap-practica > h3").count(), 0);
     // Lo que se contesta queda en la clave de siempre, y se ve como hecho en los tres lados.
     for (const form of await page.locator("form.cap-pregunta").all()) {
-      if ((await form.getAttribute("data-tipo")) === "opcion") await form.locator("input").first().check();
+      if ((await form.getAttribute("data-tipo")) === "opcion") await marcar(form.locator("input").first());
       else await form.locator("textarea").fill("Una respuesta");
-      await form.locator("[type=submit]").click();
-      if (await form.locator("[data-sabia=si]").count()) await form.locator("[data-sabia=si]").click();
+      await pulsar(form.locator("[type=submit]"));
+      if (await form.locator("[data-sabia=si]").count()) await pulsar(form.locator("[data-sabia=si]"));
     }
-    if (!preguntas) await page.locator("[data-marcar] button").click();
+    if (!preguntas) await pulsar(page.locator("[data-marcar] button"));
     assert.ok(await page.locator("h1 [data-leida]").isVisible(), `${caso}: la marca, en el título`);
     assert.ok(await page.evaluate(([c, id]) => JSON.parse(localStorage.getItem(`gufa:${c}:${id}`)).completos.includes("leida"), [plan.id, id]), `${caso}: la clave de avance`);
     const hecho = await guardado();
-    await page.locator("#cap-fin .btn").first().click();
+    await pulsar(page.locator("#cap-fin .btn").first());
     await page.waitForURL(base + inicio);
     assert.ok(await page.locator(`.fila[data-id="${id}"] .num.ok`).isVisible(), `${caso}: hecho en el plan`);
     await page.goto(`${base}${inicio}${etapa}/`);
@@ -135,10 +144,10 @@ async function probar(navegador, motor, idioma, width) {
     }
     // Contestadas todas, el aviso se va y el foco queda en la devolución.
     for (const form of await page.locator(".cap-repaso form").all()) {
-      if ((await form.getAttribute("data-tipo")) === "opcion") await form.locator("input").first().check();
+      if ((await form.getAttribute("data-tipo")) === "opcion") await marcar(form.locator("input").first());
       else await form.locator("textarea").fill("Una respuesta");
-      await form.locator("[type=submit]").click();
-      if (await form.locator("[data-sabia=si]").count()) await form.locator("[data-sabia=si]").click();
+      await pulsar(form.locator("[type=submit]"));
+      if (await form.locator("[data-sabia=si]").count()) await pulsar(form.locator("[data-sabia=si]"));
       assert.ok(await form.locator("[data-devolucion]").evaluate((el) => el === document.activeElement), `${caso}: el foco, en la devolución`);
     }
     assert.ok(await aviso.isHidden(), `${caso}: sin nada para repasar, sin aviso`);
@@ -151,13 +160,14 @@ async function probar(navegador, motor, idioma, width) {
   }
   assert.deepEqual(errores, []);
   // Sin JavaScript, el enlace de antes muestra la tarjeta, y su botón lleva al cierre.
-  const sinJs = await (await navegador.newContext({ javaScriptEnabled: false, viewport: { width, height: 800 } })).newPage();
+  const sinJs = await (await navegador.newContext({ javaScriptEnabled: false, hasTouch: tactil, viewport: { width, height: 800 } })).newPage();
   const [etapa, nn] = cierres[0].split("/");
   await sinJs.goto(`${base}${inicio}${etapa}/#c-${nn}`);
   const boton = sinJs.locator(`#c-${nn} a.btn`);
   assert.ok(await boton.isVisible());
   assert.ok((await boton.boundingBox()).height >= 43.5);
-  await boton.click();
+  await pulsar(boton);
+  await sinJs.waitForURL(base + inicio + cierres[0] + "/");
   assert.equal(new URL(sinJs.url()).pathname, `${inicio}${cierres[0]}/`);
   assert.ok(await sinJs.locator(`#c-${nn}`).isVisible());
   console.log(`ok ${motor} ${inicio} (cierres, ${width}px)`);

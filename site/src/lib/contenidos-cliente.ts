@@ -1,4 +1,4 @@
-// La barra de contenidos en el navegador (src/components/Contenidos.astro):
+// La barra de contenidos en el navegador (internal/sitio/plantillas/Contenidos.html):
 //   · Marca las clases hechas con el progreso guardado en este navegador, y la actual apenas se completa su último paso.
 //   · En compu ancha (80rem o más) va plegada: el botón «Contenidos» la despliega (gufa:contenidos=visible lo recuerda;
 //     un script en la cabeza aplica el plegado antes de pintar). Más angosto es un panel: lo abre el botón «Contenidos» (un enlace a la barra, desde el HTML), lo

@@ -4,13 +4,13 @@
 
 ## «Tests y sitio»
 
-El CI arma el sitio real una vez y valida todos sus HTML en paralelo con Go. Las pruebas de interacción en navegador quedan en los tres grupos del sitio de ejemplo, Niveles y Combinaciones de niveles.
+Cada trabajo que arma sitios instala Go según `app/go.mod`, compila `cmd/pathsto` una vez y exporta `PATHSTO_BIN` para reutilizarlo en los ejemplos. El CI arma el sitio real una vez y valida todos sus HTML en paralelo con Go. Las pruebas de interacción en navegador quedan en los tres grupos del sitio de ejemplo, Niveles y Combinaciones de niveles.
 
 | Trabajo | Qué hace |
 |---|---|
 | Sitio de ejemplo, por grupo | Arma el sitio de ejemplo y hace las pruebas de su grupo. Son 3, en paralelo: «páginas», «cursos prácticos y repaso» y «evaluaciones» |
 | Niveles | Prueba las clases para profundizar y prender y apagar los niveles, con caminos ficticios que arma aparte |
-| Tests y armado | Que no falte ni haya cambiado lo publicado en `clases-ampliadas.json` y `reversiones.json` (`docs/formato.md`), tipos, tests, paridad del catálogo y de las huellas, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`go run ./cmd/pathsto desplegar revisar`). Lo deja como artefacto `sitio` |
+| Tests y armado | Que no falte ni haya cambiado lo publicado en `clases-ampliadas.json` y `reversiones.json` (`docs/formato.md`), tipos, tests, paridad del catálogo y de las huellas, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`$PATHSTO_BIN desplegar revisar`). Lo deja como artefacto `sitio` |
 | Combinaciones de niveles | Las cuatro combinaciones de la base y el camino, de `main` o con las marcas de nivel (ver abajo) |
 | Validar HTML (Go) | Baja `sitio`, corre los tests de `internal/validarhtml` y revisa `site/dist` sin levantar un servidor |
 | Tests y sitio | Corre siempre y exige que los cinco trabajos anteriores hayan terminado bien |

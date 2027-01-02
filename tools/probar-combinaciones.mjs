@@ -96,9 +96,9 @@ function armar([base, camino], prendidos) {
   return { dist: r.status === 0 ? dist : null, salida: r.stdout + r.stderr };
 }
 
-/** Archivo → huella de sus bytes, de todo el sitio. Las rutas de esta máquina no cuentan. */
+/** Archivo → huella de sus bytes, sin los metadatos de versión que incluyen la hora del armado. */
 function huellas(dist) {
-  return new Map(readdirSync(dist, { recursive: true }).map(String).filter((f) => statSync(join(dist, f)).isFile()).sort().map((f) => [f, createHash("sha256").update(readFileSync(join(dist, f))).digest("hex")]));
+  return new Map(readdirSync(dist, { recursive: true }).map(String).filter((f) => f !== "version.json" && statSync(join(dist, f)).isFile()).sort().map((f) => [f, createHash("sha256").update(readFileSync(join(dist, f))).digest("hex")]));
 }
 
 function apagados() {

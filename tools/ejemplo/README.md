@@ -8,5 +8,5 @@ Tiene también una traducción parcial al inglés, para probar el sitio en `/en/
 
 ```sh
 BASES=tools/ejemplo-base npm run validar -- tools/ejemplo
-CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run dev -w site
+CONTENT_DIR=tools/ejemplo BASES=tools/ejemplo-base npm run build && npm run local
 ```

@@ -43,11 +43,11 @@ interface Props {
   /** En una clase: sus pasos, para la barra de contenidos (debajo de la clase actual). */
   pasos?: PasoContenidos[];
   /**
-   * Arriba del contenido, el aviso para guardar el avance (AvisoGuardar.astro: sin llave y después del primer logro). Sin
+   * Arriba del contenido, el aviso para guardar el avance (AvisoGuardar.html: sin llave y después del primer logro). Sin
    * él, las páginas que lo ponen en otro lugar (una clase) o que ya hablan del avance (Mi avance).
    */
   avisos?: boolean;
-  /** Arriba del contenido, la pregunta del alias (PreguntaAlias.astro): en la página de un camino, al empezar. */
+  /** Arriba del contenido, la pregunta del alias (PreguntaAlias.html): en la página de un camino, al empezar. */
   preguntarAlias?: boolean;
   /** Fuera de los buscadores (<meta name="robots" content="noindex">): una página que no tiene que salir sola, como una solución. */
   sinIndexar?: boolean;

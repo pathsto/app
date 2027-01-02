@@ -58,3 +58,26 @@ func TestPreparar(t *testing.T) {
 		t.Fatal("aceptó archivo >25 MiB")
 	}
 }
+
+func TestCopiaSinGit(t *testing.T) {
+	dir := t.TempDir()
+	cfg := filepath.Join(dir, "caminos.json")
+	if e := os.WriteFile(cfg, []byte(`{"caminos":[{"repo":"prueba/copia","dir":"."}]}`), 0600); e != nil {
+		t.Fatal(e)
+	}
+	t.Setenv("CAMINOS_JSON", cfg)
+	for _, k := range []string{"CAMINOS", "CARRERAS", "CONTENT_DIR", "BASES", "ATAJOS", "CAPSULAS"} {
+		t.Setenv(k, "")
+	}
+	t.Setenv("GITHUB_SHA", strings.Repeat("a", 40))
+	if e := VersionArmado(dir); e != nil {
+		t.Fatal(e)
+	}
+	b, e := os.ReadFile(filepath.Join(dir, "version.json"))
+	if e != nil || strings.Contains(string(b), "prueba/copia") {
+		t.Fatalf("versión de copia: %s, %v", b, e)
+	}
+	if e := Ejecutar([]string{"preparar", "--dist", dir}); e == nil || !strings.Contains(e.Error(), ".git") {
+		t.Fatalf("preparar sin clon: %v", e)
+	}
+}

@@ -1,7 +1,7 @@
 import { vista } from "../modelo";
 
 // Dónde estás: los niveles de arriba, como enlaces, y la página actual si va. El mismo lugar y el mismo aspecto en un
-// camino (Navegacion.astro) y en un atajo (Pagina.astro, migas). El estilo está en Navegacion.astro.
+// camino (Navegacion.html) y en un atajo (Pagina.html, migas). El estilo está en Navegacion.html.
 import { traductor } from "../traductor";
 
 export interface Miga {

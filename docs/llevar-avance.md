@@ -9,11 +9,11 @@ Paths To no tiene cuentas. Lo que estudiás (los pasos de cada clase, tus respue
 | La llave: derivar, cifrar, descifrar, el link | `site/src/lib/llave.ts` |
 | El nombre corto de la llave | `site/src/lib/nombres.ts` (tests en `tools/nombres.test.mjs`) |
 | Crear, recuperar, sincronizar, salir, borrar, bajar y subir | `site/src/lib/sesion-cliente.ts` |
-| «Mi avance» arriba y sincronizar solo | `site/src/components/Encabezado.astro`, `site/src/lib/sesion-sincro.ts` |
-| El alias y el aviso para guardar | `site/src/lib/avisos.ts` (tests en `tools/avisos.test.mjs`), `site/src/lib/avisos-cliente.ts`, `site/src/components/PreguntaAlias.astro`, `site/src/components/AvisoGuardar.astro` |
-| La página (Mi avance, al final) | `site/src/pages/[...idioma]/mi-avance.astro`, `site/src/lib/llevar-pagina.ts` |
+| «Mi avance» arriba y sincronizar solo | `internal/sitio/plantillas/Encabezado.html`, `site/src/lib/sesion-sincro.ts` |
+| El alias y el aviso para guardar | `site/src/lib/avisos.ts` (tests en `tools/avisos.test.mjs`), `site/src/lib/avisos-cliente.ts`, `internal/sitio/plantillas/PreguntaAlias.html`, `internal/sitio/plantillas/AvisoGuardar.html` |
+| La página (Mi avance, al final) | `internal/sitio/plantillas/mi-avance.html`, `site/src/lib/llevar-pagina.ts` |
 | La API | `api/src/app.ts`, `api/migrations/0001_bultos.sql`, en el Worker de pathsto.org ([cloudflare.md](cloudflare.md)) |
-| El foro, que escribe con la llave | `site/src/lib/foro.ts`, `site/src/lib/foro-cliente.ts`, `site/src/components/Foro.astro`, `api/src/foro.ts`, `api/migrations/0002_foro.sql` ([foro.md](foro.md)) |
+| El foro, que escribe con la llave | `site/src/lib/foro.ts`, `site/src/lib/foro-cliente.ts`, `internal/sitio/plantillas/Foro.html`, `api/src/foro.ts`, `api/migrations/0002_foro.sql` ([foro.md](foro.md)) |
 
 ## La llave
 

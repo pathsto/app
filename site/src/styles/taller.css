@@ -1,6 +1,6 @@
 /* Taller: el estilo del sitio. Tokens (color, letra, espacio), la base de cada página y los componentes que se repiten:
    el panel de arriba (hero), las tarjetas de caso, las filas numeradas, los botones, los avisos y el texto de las lecturas.
-   Claro y oscuro salen de data-theme en <html> (lo pone el script de la cabeza, src/layouts/Pagina.astro, con lo que
+   Claro y oscuro salen de data-theme en <html> (lo pone el script de la cabeza, internal/sitio/plantillas/Pagina.html, con lo que
    eligió la persona en el pie o, si no eligió, con el tema del sistema). Sin JavaScript manda el tema del sistema. */
 
 @font-face {
@@ -67,7 +67,7 @@
   :root { --t-lectura: 1rem; }
 }
 /* En los celus más angostos (320 a 350 px), menos margen a los costados en todo el sitio: así entra el encabezado en un
-   renglón (Encabezado.astro) y el logo, el contenido y el pie siguen alineados. */
+   renglón (Encabezado.html) y el logo, el contenido y el pie siguen alineados. */
 @media (max-width: 22rem) {
   :root {
     --margen: 0.75rem;

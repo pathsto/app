@@ -6,7 +6,7 @@ import { vista } from "../modelo";
 // El dibujo es decorativo: lo que dice está escrito en la leyenda y en la tarjeta de la carrera.
 // Con `avance` (Mi avance): cada cuadrado es un enlace a su materia, pintado más fuerte cuanto más avanzó quien estudia
 // (cinco niveles), con borde lleno si ya la puede cursar y candado si le falta una correlativa. Lo pone el navegador
-// (src/pages/[...idioma]/mi-avance.astro), que cambia la clase, el ícono y el aria-label de cada uno.
+// (internal/sitio/plantillas/mi-avance.html), que cambia la clase, el ícono y el aria-label de cada uno.
 // En una caja angosta, cada paso pasa a ser una fila, para que la página no se desplace de costado.
 import { clasesDelPlan, enOrden, type PlanDeCarrera } from "../../../site/src/lib/indice";
 import type { MateriaDelPlan } from "../../../site/src/lib/avance";

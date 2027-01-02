@@ -112,6 +112,9 @@ func (p *pagina) revisarEnlaces(archivos map[string]bool, paginas map[string]*pa
 	return total
 }
 
+// Revisar devuelve los errores de enlaces y estructura del sitio.
+func Revisar(dir string) []string { return validar(os.DirFS(dir)).fallas }
+
 func Ejecutar(args []string) {
 	if len(args) != 1 {
 		fmt.Fprintln(os.Stderr, "Uso: validar-html <site/dist>")

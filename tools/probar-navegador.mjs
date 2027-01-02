@@ -1121,7 +1121,7 @@ async function probarExplorarSinJs(ruta) {
 // --- La barra de contenidos
 
 /**
- * La barra de contenidos de una clase (src/components/Contenidos.astro): en compu va plegada por defecto (el cuerpo de
+ * La barra de contenidos de una clase (internal/sitio/plantillas/Contenidos.html): en compu va plegada por defecto (el cuerpo de
  * lectura aprovecha el ancho; el índice lateral de la clase sigue a la vista) y el botón «Contenidos» la despliega y lo
  * recuerda. En celu, el botón abre el panel, que se cierra con Escape, tocando afuera o eligiendo un enlace. Marca la
  * clase hecha con lo guardado en el navegador, y al imprimir no sale.

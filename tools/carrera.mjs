@@ -56,7 +56,7 @@ const leerConfig = (archivo) => {
  * mudó de dueño o cambió de nombre: { "repo": "dueno/nuevo", "antes": ["otro/viejo"] }). Un repo de contenido que todavía
  * dice el nombre de antes (su "repo" o el "desde" de un tramo común) sigue andando: la app usa siempre el de ahora, y el
  * validador avisa qué renombrar. Se lee una vez por archivo (mientras no cambie). Las páginas del sitio, que se arman
- * empaquetadas y no encuentran caminos.json desde acá, lo reciben de astro.config.mjs en GUFA_RENOMBRES.
+ * empaquetadas y no encuentran caminos.json desde acá, lo reciben del armador en GUFA_RENOMBRES.
  */
 const cacheRenombres = new Map();
 export function renombres(archivo) {

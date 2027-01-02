@@ -17,7 +17,7 @@ import { vista } from "../modelo";
 // todas sus clases.
 // Arriba de todo, «Seguí donde dejaste» (la última clase con un paso completado) y «Decisiones para revisar»: lo que eligió
 // antes de leer en cada clase (docs/decision.md) y si ya lo comparó con lo que respondió en el chequeo (lib/decisiones.ts).
-// Al final, en tres columnas en compu: tu apodo (el alias, PreguntaAlias.astro), guardar y llevar tu avance con una
+// Al final, en tres columnas en compu: tu apodo (el alias, PreguntaAlias.html), guardar y llevar tu avance con una
 // llave (crearla, mostrar el link y el QR, sincronizar, bajar el archivo, salir, borrar) y recuperarlo (pegar el link o
 // subir el archivo). La lógica está en lib/llevar-pagina.ts y lib/sesion-cliente.ts; el porqué, en docs/llevar-avance.md.
 // El link de una llave es esta página con la clave después del #.

@@ -7,7 +7,7 @@
 //   · En el resto (Mi avance, Cómo funciona): ninguna barra (barra vacía); se llega desde el encabezado.
 // También da el recorrido completo de la carrera (todas sus páginas en el orden de antes) para los enlaces de página
 // anterior y siguiente, que así no cambian aunque la barra muestre menos.
-// La usa la plantilla de las páginas (src/layouts/Pagina.astro): el encabezado, la navegación de la carrera y los enlaces
+// La usa la plantilla de las páginas (internal/sitio/plantillas/Pagina.html): el encabezado, la navegación de la carrera y los enlaces
 // a la página anterior y la siguiente.
 import { prefijo, url } from "./contenido.ts";
 import { esProfunda } from "./niveles.ts";

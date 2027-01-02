@@ -119,14 +119,19 @@ func Ejecutar(args []string) error {
 		if _, e = os.Stat(p); os.IsNotExist(e) && u.Archivos == 20000 {
 			return errors.New("version.json superaría los 20000 archivos")
 		}
-		return Version(dir)
+		return version(dir, true)
 	default:
 		return errors.New("se esperaba revisar o preparar")
 	}
 }
 
-// Version registra el origen del sitio. Los ejemplos sueltos no tienen repositorio.
-func Version(dir string) error {
+// VersionArmado registra los commits disponibles. Las copias de traer --local
+// no incluyen .git; sólo preparar exige un clon de cada repo configurado.
+func VersionArmado(dir string) error {
+	return version(dir, false)
+}
+
+func version(dir string, exigirClones bool) error {
 	c, e := contenido.Configuracion()
 	if e != nil {
 		return e
@@ -139,6 +144,15 @@ func Version(dir string) error {
 	for _, r := range c.Entorno().Todos() {
 		if r.Repo == "" {
 			continue
+		}
+		// Sin este control Git podría devolver el HEAD de una carpeta superior.
+		if _, err := os.Stat(filepath.Join(r.Dir, ".git")); err != nil {
+			if !exigirClones && os.IsNotExist(err) {
+				if info, errDir := os.Stat(r.Dir); errDir == nil && info.IsDir() {
+					continue
+				}
+			}
+			return fmt.Errorf("%s: %w", r.Repo, err)
 		}
 		repos[r.Repo], e = head(r.Dir)
 		if e != nil {

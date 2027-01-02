@@ -68,13 +68,21 @@ jobs:
           node-version: 22.23.4 # el mínimo de "engines" en package.json
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - name: Compilar pathsto
+        run: |
+          go build -o "$RUNNER_TEMP/pathsto" ./cmd/pathsto
+          echo "PATHSTO_BIN=$RUNNER_TEMP/pathsto" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - name: Chromium y WebKit para las pruebas de navegador
         run: bash tools/instalar-navegadores.sh chromium webkit
       - name: Validador y sitio con el camino y la base de ejemplo
         run: |
-          # Arma el sitio (npm run build), dice cuánto tardó y cuánto pesa, y falla si una página pasa el tope (tools/peso.mjs).
-          node tools/peso.mjs --armar
+          # Arma el sitio (npm run build), dice cuánto tardó y cuánto pesa, y falla si una página pasa el tope.
+          npm run peso -- --armar
           ! grep -q 'tramos/leer/01/' site/dist/ejemplo/tramos/contar/01/index.html   # la navegación de una clase no lista los otros tramos
           ! grep -q '<starlight-\|sl-markdown-content' site/dist/ejemplo/tramos/contar/01/index.html   # plantillas propias, sin Starlight
           test -s site/dist/ejemplo/tramos/contar/01/index.html
@@ -142,6 +150,14 @@ jobs:
           node-version: 22.23.4 # el mínimo de "engines" en package.json
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - name: Compilar pathsto
+        run: |
+          go build -o "$RUNNER_TEMP/pathsto" ./cmd/pathsto
+          echo "PATHSTO_BIN=$RUNNER_TEMP/pathsto" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - name: Chromium y WebKit para las pruebas de navegador
         run: bash tools/instalar-navegadores.sh chromium webkit
@@ -164,6 +180,14 @@ jobs:
           node-version: 22.23.4 # el mínimo de "engines" en package.json
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - name: Compilar pathsto
+        run: |
+          go build -o "$RUNNER_TEMP/pathsto" ./cmd/pathsto
+          echo "PATHSTO_BIN=$RUNNER_TEMP/pathsto" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - name: Lo publicado en clases-ampliadas.json sigue igual
         run: |
@@ -172,17 +196,12 @@ jobs:
           node tools/clase-ampliada.mjs --publicadas --contra "$ANTES"
         env:
           ANTES: ${{ github.event.pull_request.base.sha || github.event.before }}
-      - uses: actions/setup-go@v7.1.0
-        with:
-          go-version-file: app/go.mod
-          cache-dependency-path: app/go.sum
       - name: Clonar los caminos, las bases y los cursos de caminos.json
-        run: go run ./cmd/pathsto traer ..
+        run: $PATHSTO_BIN traer ..
       - name: Paridad del catálogo, planes y huellas
         run: |
           go test -race ./...
           go vet ./...
-          go build -o "$RUNNER_TEMP/pathsto" ./cmd/pathsto
           "$RUNNER_TEMP/pathsto" validar
       - name: Lo publicado en reversiones.json sigue igual
         run: |
@@ -194,13 +213,13 @@ jobs:
       - name: Tipos de la API
         run: npm run typecheck -w api
       - name: Tests de tools y de la API (la API, con una D1 local de wrangler)
-        run: PATHSTO_BIN="$RUNNER_TEMP/pathsto" npm test
+        run: npm test
       - name: Traducciones de los caminos y las bases de caminos.json
         run: npm run traducir
       - name: Validador y sitio con los caminos y las bases de caminos.json
-        run: go run ./cmd/pathsto peso --armar
+        run: $PATHSTO_BIN peso --armar
       - name: Límites de Workers, los mismos que revisa el despliegue
-        run: go run ./cmd/pathsto desplegar revisar
+        run: $PATHSTO_BIN desplegar revisar
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: sitio
@@ -225,6 +244,14 @@ jobs:
           node-version: 22.23.4 # el mínimo de "engines" en package.json
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - name: Compilar pathsto
+        run: |
+          go build -o "$RUNNER_TEMP/pathsto" ./cmd/pathsto
+          echo "PATHSTO_BIN=$RUNNER_TEMP/pathsto" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - name: Las cuatro combinaciones de la base y el camino, con los niveles apagados y prendidos
         run: node tools/probar-combinaciones.mjs
@@ -280,6 +307,14 @@ jobs:
           node-version: 22 # el último 22, como en Workers Builds
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+      - name: Compilar pathsto
+        run: |
+          go build -o "$RUNNER_TEMP/pathsto" ./cmd/pathsto
+          echo "PATHSTO_BIN=$RUNNER_TEMP/pathsto" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - name: Sitio con el camino de ejemplo
         run: npm run build

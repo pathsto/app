@@ -133,7 +133,7 @@ test("el color y el ícono de una unidad: los de capsulas.json, o por su número
   assert.deepEqual(esquema.icono.enum, ICONOS_UNIDAD);
   // Cada color y cada ícono existen en el sitio: el CSS de la unidad y el dibujo de la portada.
   const css = readFileSync(join(tools, "../site/src/styles/capsulas.css"), "utf8");
-  const dibujos = readFileSync(join(tools, "../site/src/components/CapsulasDibujos.astro"), "utf8");
+  const dibujos = readFileSync(join(tools, "../internal/sitio/plantillas/CapsulasDibujos.html"), "utf8");
   for (const c of COLORES_UNIDAD) assert.equal((css.match(new RegExp(`\\.cap-u-${c} \\{`, "g")) ?? []).length, 3, `el color ${c}, en claro y en oscuro (con y sin data-theme)`);
   for (const i of ICONOS_UNIDAD) assert.match(dibujos, new RegExp(`id="cap-d-${i}"`));
   conCopia((dir) => {

@@ -1,4 +1,4 @@
-// Package contenido carga los originales y sus traducciones sin depender de Astro.
+// Package contenido carga los originales y sus traducciones desde los repos de contenido.
 package contenido
 
 import (

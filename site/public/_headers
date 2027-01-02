@@ -5,7 +5,7 @@
   X-Frame-Options: DENY
   Strict-Transport-Security: max-age=31536000
 
-# Los archivos de Astro llevan su huella en el nombre: no cambian nunca.
+# Los archivos compilados por esbuild llevan su huella en el nombre: no cambian nunca.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
@@ -17,12 +17,12 @@
 /version.json
   Cache-Control: no-cache
 
-# Los archivos para bajar de los atajos (site/src/pages/atajos): siempre como texto y como descarga, sea cual sea su extensión.
+# Los archivos para bajar de los atajos (internal/armar/endpoints.go): siempre como texto y como descarga, sea cual sea su extensión.
 /atajos/:atajo/archivos/*
   Content-Type: text/plain; charset=utf-8
   Content-Disposition: attachment
 
-# Los archivos de trabajo de los desafíos (site/src/pages/medios/desafios): siempre como descarga y sin decir qué son, así ningún
+# Los archivos de trabajo de los desafíos (internal/armar/endpoints.go): siempre como descarga y sin decir qué son, así ningún
 # navegador los abre ni los corre, sea cual sea su extensión.
 /medios/desafios/*
   Content-Type: application/octet-stream

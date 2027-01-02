@@ -19,7 +19,7 @@ const CACHE = "tools/fixtures/sumar-carrera/wikipedia.json";
 const FICTICIA = JSON.parse(readFileSync(join(raiz, "tools/fixtures/sumar-carrera/huerta/carrera.json"), "utf8"));
 
 test("una carrera sumada solo en carreras.json aparece en el sitio armado con sus materias y sus clases", { timeout: 240_000 }, () => {
-  // Dentro de site/ y no en /tmp: Astro mueve archivos con rename, que no cruza discos.
+  // Dentro de site/ y no en /tmp: el armado mueve archivos con rename, que no cruza discos.
   const dist = mkdtempSync(join(raiz, "site", "dist-prueba-"));
   try {
     // Las palabras clave de Wikipedia salen de la caché del fixture, sin pedir nada a la red ni tocar site/wikipedia.json.
@@ -130,7 +130,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     }
     // La página del camino: su objetivo arriba, los tramos en orden y numerados, y uno solo con «Seguí por acá».
     const camino = pagina("ejemplo");
-    assert.match(camino, /Adónde lleva este camino<\/p><p class="bajada gufa-camino-objetivo">Contar, medir y comparar/, "el objetivo de camino.json, arriba");
+    assert.match(camino, /Adónde lleva este camino<\/p>\s*<p class="bajada gufa-camino-objetivo">Contar, medir y comparar/, "el objetivo de camino.json, arriba");
     const tramos = [...camino.matchAll(/<li class="fila gufa-camino-tramo[^"]*" data-tramo="([^"]+)"[\s\S]*?Tramo (\d+)<\/span>/g)];
     assert.deepEqual(tramos.map((m) => Number(m[2])), tramos.map((_, i) => i + 1), "los tramos van numerados en orden");
     assert.deepEqual(tramos.slice(0, 3).map((m) => m[1]), ["leer", "contar", "medir"]);
@@ -139,7 +139,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     const recorrido = /<ol class="filas gufa-tramos"[^]*?<\/ol>/.exec(camino)[0];
     assert.doesNotMatch(recorrido, /<details/);
     assert.deepEqual([...recorrido.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]), ["leer", "contar", "medir"].map((id) => `/ejemplo/tramos/${id}/`));
-    // «Elegí un apodo» es la pregunta del alias (PreguntaAlias.astro), no un recorrido: se saca solo esa frase.
+    // «Elegí un apodo» es la pregunta del alias (PreguntaAlias.html), no un recorrido: se saca solo esa frase.
     assert.doesNotMatch(camino.replace("Elegí un apodo", ""), /Por dónde empezar|elegí|elegir/i, "nada sugiere elegir un recorrido");
     // «Seguí donde quedaste» nombra la clase por su título. Sin título en inglés, por su tramo y su número: no mezcla idiomas.
     // El tramo se llama como en la lista de la misma página: en inglés si el plan lo traduce (regar) y, si no, como el original
@@ -180,30 +180,30 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       }
       const nombre = pre ? "Class 01: Counting lines: an example class" : "Clase 01: Contar renglones: una clase de ejemplo";
       assert.equal(fuentes.split(`aria-label="${nombre}"`).length - 1, 3);
-      assert.match(fuentes, /href="#para-profundizar"[^]*?<h2 id="para-profundizar"/);
+      assert.match(fuentes, /href="#para-profundizar"[^]*?<h2[^>]* id="para-profundizar"/);
       assert.doesNotMatch(fuentes, /<details/);
     }
     assert.match(
       pagina("ejemplo/tramos/medir"),
-      /data-pregunta="saber-antes"><h2>Qué conviene saber antes<\/h2><ul><li>«<a href="\/ejemplo\/tramos\/contar\/">Contar cosas \(ficticia\)<\/a>»: qué cuenta como un renglón/,
+      /data-pregunta="saber-antes"\s*><h2\s*>Qué conviene saber antes<\/h2><ul>\s*<li>«<a href="\/ejemplo\/tramos\/contar\/">Contar cosas \(ficticia\)<\/a>»: qué cuenta como un renglón/,
       "sin saber_antes, sale de las correlativas: su enlace y su «qué vas a entender»",
     );
     // En la clase, «Qué conviene saber antes» va arriba, antes de la previa, en una línea; las otras dos, al final.
     const clase1 = pagina("ejemplo/tramos/contar/01");
     const antes = clase1.indexOf('<p class="gufa-saber-antes"');
     assert.ok(antes > 0 && antes < clase1.indexOf('id="paso-previa"'), "«Antes de empezar» va antes de la previa");
-    assert.match(clase1, /<strong>Antes de empezar:<\/strong> Abrir una terminal y mostrar un archivo con cat\.<\/p>/);
+    assert.match(clase1, /<strong>Antes de empezar:<\/strong> Abrir una terminal y mostrar un archivo con cat\.\s*<\/p>/);
     assert.equal(clase1.match(/data-pregunta="saber-antes"/g).length, 1, "y no se repite al final");
     const sobre = clase1.indexOf('id="sobre-clase"');
     assert.ok(sobre > clase1.indexOf('id="paso-previa"') && clase1.indexOf('data-pregunta="entender"') > sobre && clase1.indexOf('data-pregunta="construir"') > sobre, "entender y construir, al final");
-    assert.match(clase1, /data-pregunta="entender"><summary>Qué vas a entender<\/summary>/);
+    assert.match(clase1, /data-pregunta="entender"\s*><summary\s*>Qué vas a entender<\/summary>/);
     assert.match(clase1, /Cómo comprobar que anda:<\/strong> Compará con grep -c/);
     assert.doesNotMatch(clase1, /Qué vas a poder hacer al terminar/);
     const clase3 = pagina("ejemplo/tramos/contar/03");
-    assert.match(clase3, /data-pregunta="entender"><summary>Al terminar vas a poder<\/summary><ul><li>Probar cómo se ven/, "sin entender, muestra los objetivos, con un rótulo para el infinitivo");
+    assert.match(clase3, /data-pregunta="entender"\s*><summary\s*>Al terminar vas a poder<\/summary><ul>\s*<li\s*>Probar cómo se ven/, "sin entender, muestra los objetivos, con un rótulo para el infinitivo");
     assert.match(
       clase3,
-      /<strong>Antes de empezar:<\/strong> «<a href="\/ejemplo\/tramos\/contar\/01\/">Contar renglones: una clase de ejemplo<\/a>» \(qué cuenta wc -l[^<)]*\); lo que se ve en «Una clase planificada»\.<\/p>/,
+      /<strong>Antes de empezar:<\/strong> «<a href="\/ejemplo\/tramos\/contar\/01\/">Contar renglones: una clase de ejemplo<\/a>» \(qué cuenta wc -l[^<)]*\); lo que se ve en «Una clase planificada»\.\s*<\/p>/,
       "desde requiere: enlace y «qué vas a entender» de la que lo escribe, «lo que se ve en» de la que no",
     );
     const clase1En = pagina("en/ejemplo/tramos/contar/01");
@@ -248,7 +248,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
       }
     }
     // Un tramo en el formato de antes, sin las tres preguntas, muestra lo que se puede armar: los objetivos de sus clases.
-    assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"><h2>Al terminar vas a poder<\/h2><ul><li>Estimar cuánta agua lleva una maceta/);
+    assert.match(pagina("huerta/tramos/regar"), /data-pregunta="entender"\s*><h2\s*>Al terminar vas a poder<\/h2><ul>\s*<li\s*>Estimar cuánta agua lleva una maceta/);
 
     // El curso en cápsulas, sumado con una línea en "capsulas".
     assert.match(portada, /href="\/capsulas\/capsulas-ficticias\/"/, "la portada enlaza el curso en cápsulas");
@@ -269,7 +269,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
 
 // Lo que es de la app: el sitio, la API, los esquemas, las herramientas y el despliegue. No entran las pruebas, los
 // contenidos de ejemplo, la documentación ni las migraciones ya aplicadas (cuentan lo que pasó con los datos).
-const DE_LA_APP = ["site/src", "site/astro.config.mjs", "api/src", "schemas", "tools", "deploy", "wrangler.toml", ".github"];
+const DE_LA_APP = ["site/src", "internal/sitio", "api/src", "schemas", "tools", "deploy", "wrangler.toml", ".github"];
 const FUERA = [/\.test\.(mjs|ts)$/, /^tools\/(ejemplo|ejemplo-base|ejemplo-capsulas|fixtures)\//];
 
 function archivos(ruta) {
@@ -451,7 +451,7 @@ test("sumar carpetas al repo de atajos crea el índice, el curso y el repaso en 
         assert.ok(ficha, ruta);
         assert.match(ficha, pre === "/" || id === "sin-traduccion" ? /Cápsulas de ejemplo/ : /Example capsules/);
         const pregunta = id === "retirada" ? undefined : pre === "/" ? "¿Qué recordás?" : id === "independiente" ? "What do you remember?" : undefined;
-        assert.equal(ficha.match(/<\/h4>\s*<p(?! class=)[^>]*>(.*?)<\/p>/)?.[1], pregunta, ruta);
+        assert.equal(ficha.match(/<\/h4>\s*<p(?![^>]* class=)[^>]*>(.*?)<\/p>/)?.[1], pregunta, ruta);
         if (id === "corto-dos") assert.match(leer(ruta + "index.html"), /¿Qué recordás/);
         assert.ok(portada.includes(`data-inicio href="${ruta}mirar/#c-01"`));
         assert.ok(indice.includes(`href="${ruta}"`));

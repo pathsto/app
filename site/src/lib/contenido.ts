@@ -34,7 +34,7 @@ import { cobertura, nombreLimpio, nombreNormal, type Cobertura } from "./cobertu
 // Fórmulas ($…$, $$…$$) y diagramas (```mermaid) se convierten al armar el sitio; las imágenes, en html() y htmlDesafio().
 marked.use(extensionesMedios);
 
-// astro.config.mjs deja acá las carpetas de las carreras, en orden, y las de las bases, como JSON.
+// El armador deja acá las carpetas de las carreras, en orden, y las de las bases, como JSON.
 const carpetas = (): string[] => JSON.parse(process.env.GUFA_CARRERAS ?? "[]");
 const carpetasBases = (): string[] => JSON.parse(process.env.GUFA_BASES ?? "[]");
 
@@ -241,7 +241,7 @@ export interface Pregunta {
 
 // --- Idiomas
 
-/** Los idiomas del sitio: los de todas las carreras, con el del original primero. Lo arma astro.config.mjs. */
+/** Los idiomas del sitio: los de todas las carreras, con el del original primero. Lo define el armador. */
 export const idiomas = (): string[] => JSON.parse(process.env.GUFA_IDIOMAS ?? '["es"]');
 export const original = () => idiomas()[0];
 /** El prefijo de las rutas: "" en el original, "/en" en inglés. */
@@ -502,7 +502,7 @@ export function leerMd(dir: string, archivo: string, idioma: string): { texto: s
   return { texto: frontmatter(readFileSync(ruta, "utf8")).cuerpo, idioma: en };
 }
 
-/** El HTML de un Markdown del desafío y en qué idioma quedó. Las tablas las envuelve Md.astro. */
+/** El HTML de un Markdown del desafío y en qué idioma quedó. Las tablas las envuelve Md.html. */
 export function htmlDesafio(d: Desafio, archivo: string): { html: string; idioma: string } {
   const { texto, idioma } = leerMd(d.dir, archivo, d.idioma);
   const rubrica = d.escrita?.rubrica;

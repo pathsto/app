@@ -21,9 +21,9 @@ import (
 var archivos embed.FS
 
 type recurso struct {
-	File string
-	CSS  []string
-	Hoja string
+	Entrada string
+	CSS     []string
+	Hoja    string
 }
 type generador struct {
 	plantillas *template.Template
@@ -49,6 +49,9 @@ func (g *generador) preparar(dir string) error {
 		return e
 	}
 	for nombre, r := range g.recursos {
+		if r.Entrada != "" && g.activos.Cliente[r.Entrada].URL == "" {
+			return fmt.Errorf("%s: falta la entrada de cliente %s", nombre, r.Entrada)
+		}
 		css, e := archivos.ReadFile("plantillas/" + nombre + ".css")
 		if e != nil {
 			continue
@@ -231,7 +234,7 @@ func (g *generador) pagina(v any) ([]byte, error) {
 		incluir(r.Hoja)
 	}
 	for _, n := range p.modulos {
-		entrada := g.activos.Cliente[g.recursos[n].File]
+		entrada := g.activos.Cliente[g.recursos[n].Entrada]
 		incluir(entrada.CSS)
 		incluir(entrada.URL)
 	}

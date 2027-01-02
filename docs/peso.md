@@ -1,6 +1,6 @@
 # Cuánto pesa cada página
 
-El sitio se cuida de ser liviano: mucha gente lo va a leer en celu, con datos móviles. `tools/peso.mjs` mide el sitio armado, dice qué ocupa cada página y falla si alguna pasa el tope. El CI lo corre en cada pull request, con el camino de ejemplo y con las de `caminos.json`, e imprime el tiempo de armado y el total del sitio.
+El sitio se cuida de ser liviano: mucha gente lo va a leer en celu, con datos móviles. `pathsto peso` mide el sitio armado, dice qué ocupa cada página y falla si alguna pasa el tope. El CI lo corre en cada pull request, con el camino de ejemplo y con las de `caminos.json`, e imprime el tiempo de armado y el total del sitio.
 
 ```sh
 npm run peso                                   # mide site/dist (armalo antes con npm run build)
@@ -14,7 +14,7 @@ El peso es el del HTML sin comprimir: es el que crece con el contenido y con lo 
 
 ## Los topes: 32 KB de marco y 176 KB la página entera
 
-**El marco** es lo que rodea el contenido y se repite en todas las páginas: el `<head>`, el encabezado, la navegación de la carrera y la barra de contenidos, el pie y los scripts fuera de `<main>`. Hoy pesa como mucho unos 15 KB. Es lo que no tiene que volver a pasar, y con 32 KB lo cruza enseguida: una barra lateral con todos los caminos sumaba 85 KB a cada clase de un camino de 30 tramos con 10 clases cada una. El número está en `TOPE_MARCO_KB`, en `tools/peso.mjs`.
+**El marco** es lo que rodea el contenido y se repite en todas las páginas: el `<head>`, el encabezado, la navegación de la carrera y la barra de contenidos, el pie y los scripts fuera de `<main>`. Hoy pesa como mucho unos 15 KB. Es lo que no tiene que volver a pasar, y con 32 KB lo cruza enseguida: una barra lateral con todos los caminos sumaba 85 KB a cada clase de un camino de 30 tramos con 10 clases cada una. El número está en `internal/peso/peso.go` y se ajusta con `PESO_TOPE_MARCO_KB`.
 
 **La página entera** tiene un tope de 176 KB (`TOPE_KB`). Hasta diciembre de 2026 era uno solo, de 128 KB, que cuidaba las dos cosas, cuando la clase más pesada pesaba 100 KB. La más larga de ahora, `arquitectura-so/01`, pesa 156 KB, y 146 KB son la clase misma: unos 62 KB de texto (el doble de la que era la más larga) y 46 fórmulas. Bajarla de 128 KB era sacarle contenido. Con 176 KB entra una lectura más, y una página de datos que crece con el camino (las correlatividades) lo sigue cruzando.
 
@@ -78,7 +78,7 @@ La prueba en navegador mira que los pedidos sean los mismos con avance y sin ava
 
 ## Qué ocupaba una clase y qué se sacó
 
-Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en inglés, armada con los caminos de `caminos.json` (`ciberseguridad` en `232d5cd`, `base` en `eae3fb6`), antes (`main` en `4808b8f`) y después de este cambio:
+Medición histórica del peso sobre la clase más pesada, `intro-seguridad/02` en inglés, armada con los caminos de `caminos.json` (`ciberseguridad` en `232d5cd`, `base` en `eae3fb6`), antes (`main` en `4808b8f`) y después de este cambio:
 
 | Parte | Antes | Después | Qué cambió |
 |---|---:|---:|---|
@@ -99,9 +99,9 @@ Medido con `tools/peso.mjs` sobre la clase más pesada, `intro-seguridad/02` en 
 **Lo repetido** era lo demás, igual o casi igual en cada página:
 
 - **La barra lateral** traía el árbol de todos los caminos, con todos sus tramos y sus clases, y crecía con cada clase nueva. Ahora cada página arma la suya con el índice de su camino ([indice.md](indice.md)): en una clase, el camino y el tramo actual. El árbol completo está en la página del camino. En Entrar, Mi avance, Mi cuenta y Cómo funciona no hay barra.
-- **Los íconos de la interfaz** (el triángulo de cada grupo de la barra, los del selector de tema, el del idioma, el menú de celu, las flechas de página anterior y siguiente) iban dibujados enteros cada vez que aparecían: el selector de tema, con sus tres íconos, estaba tres veces por página. Ahora están en un solo archivo, `/medios/iconos/<huella>.svg`, que el navegador baja una vez; cada ícono es un `<svg>` con un `<use>` que apunta a su símbolo (`site/src/lib/iconos.ts`, aplicado por `site/src/middleware.ts`). Los SVG del contenido (los diagramas de una clase) no se tocan.
-- **El pie del menú de celu** repetía el selector de tema y el de idioma en cada página. En celu los idiomas ya están en el encabezado y el tema en el pie del sitio: ese pie del menú quedó vacío (`site/src/components/MenuCelu.astro`).
-- **Los scripts y las hojas de estilo chicas** (menos de 4 KB) Astro los copiaba dentro de cada página. Ahora van siempre en su archivo (`vite.build.assetsInlineLimit` en `site/astro.config.mjs`). Quedan en línea solo los que tienen que correr antes de pintar la página, para que no parpadee el tema.
+- **Los íconos de la interfaz** se incluyen en las plantillas de `internal/sitio/plantillas`. Los SVG del contenido se procesan por separado.
+- **El pie del menú de celu** repetía el selector de tema y el de idioma en cada página. En celu los idiomas ya están en el encabezado y el tema en el pie del sitio: ese pie del menú quedó vacío.
+- **Los módulos y las hojas de estilo del cliente** se empaquetan con esbuild en archivos con huella. Quedan en línea solo los que tienen que correr antes de pintar la página, para que no parpadee el tema.
 
 ## La barra de contenidos de una clase
 

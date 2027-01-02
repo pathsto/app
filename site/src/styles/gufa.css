@@ -192,7 +192,7 @@
 
 /* --- Sobre esta clase, el cierre, las fuentes y el foro, al final de la lectura. */
 .gufa-sobre-clase { margin-top: 3rem; }
-/* «Antes de empezar» en una clase: una línea arriba, antes de la previa (components/SaberAntes.astro). */
+/* «Antes de empezar» en una clase: una línea arriba, antes de la previa (SaberAntes.html). */
 .gufa-saber-antes { margin: 1rem 0 0; font-size: var(--t-sm); color: var(--suave); }
 .gufa-saber-antes strong { color: var(--tinta); }
 .gufa-sobre-titulo { margin: 0 0 .5rem; font-size: var(--t-xs); font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--acento); }

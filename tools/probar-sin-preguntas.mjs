@@ -28,7 +28,7 @@ try {
   }
   const env = { ...process.env, CONTENT_DIR: "tools/ejemplo", BASES: "tools/ejemplo-base", CAPSULAS: "", ATAJOS: copia };
   for (const v of ["CAMINOS", "CARRERAS"]) delete env[v];
-  execFileSync("npx", ["astro", "build", "--outDir", DIST], { cwd: join(raiz, "site"), env, stdio: ["ignore", "ignore", "inherit"] });
+  execFileSync(process.execPath, ["tools/pathsto.mjs", "armar", "--outDir", DIST], { cwd: raiz, env, stdio: ["ignore", "ignore", "inherit"] });
 
   srv = createServer((req, res) => {
     let ruta = join(DIST, decodeURIComponent(new URL(req.url, "http://x").pathname));

@@ -1805,5 +1805,18 @@
       "red": "No connection. Try again when it's back.",
       "servidor": "Something failed on our side. Try again in a while."
     }
+  },
+  "recorridoTramo": {
+    "clases": "Classes",
+    "entrada": "Entry point",
+    "bibliografia": "Full stage bibliography",
+    "fuentes": {
+      "one": "{n} source",
+      "other": "{n} sources"
+    },
+    "base": "Core sources",
+    "video": "Video",
+    "clase": "Class {numero}: {titulo}",
+    "saltar": "Skip to further reading"
   }
 }

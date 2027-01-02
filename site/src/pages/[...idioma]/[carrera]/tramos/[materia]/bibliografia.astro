@@ -1,0 +1,86 @@
+---
+import Pagina from "../../../../../layouts/Pagina.astro";
+import { idiomas, parametroIdioma, recursos, todasLasMaterias, urlEn, type Materia } from "../../../../../lib/contenido";
+import { fuentesDeTramo } from "../../../../../lib/bibliografia-tramo";
+import { enLinea } from "../../../../../lib/en-linea";
+import { traductor } from "../../../../../lib/textos";
+
+export function getStaticPaths() {
+  return idiomas().flatMap((idioma) =>
+    todasLasMaterias(idioma)
+      .filter((m) => recursos(m, idioma).size > 0)
+      .map((m) => ({ params: { idioma: parametroIdioma(idioma), carrera: m.carrera, materia: m.id }, props: { materia: m, idioma } })),
+  );
+}
+const { materia, idioma } = Astro.props as { materia: Materia; idioma: string };
+const t = traductor(idioma);
+const fuentes = fuentesDeTramo(materia, idioma);
+const titulos = new Map(materia.clases.map((c) => [c.numero, c.titulo]));
+const grupos = [true, false].map((base) => {
+  const obras = fuentes.filter((f) => f.base === base);
+  const unidades = Map.groupBy(obras, (f) => f.unidad);
+  return {
+    id: base ? "fuentes-base" : "para-profundizar",
+    titulo: t(base ? "recorridoTramo.base" : "profundizar.etiqueta"),
+    listas: [...unidades].sort(([a], [b]) => (a ?? 0) - (b ?? 0)),
+  };
+});
+const ir = urlEn(idioma);
+const titulo = t("materia.bibliografia");
+---
+
+<Pagina titulo={titulo} tituloPestana={titulo + " · " + materia.titulo} idioma={idioma} ancho="lectura" sinVecinas>
+  <p slot="bajada" class="bajada">{materia.titulo} · {t("recorridoTramo.fuentes", { n: fuentes.length })}</p>
+  {fuentes.some((f) => !f.base) && <a class="fila-nota" href="#para-profundizar">{t("recorridoTramo.saltar")}</a>}
+  {grupos.map(({ id, titulo, listas }) => listas.length > 0 && (
+    <section class="seccion">
+      <h2 id={id}>{titulo}</h2>
+      {listas.map(([unidad, obras]) => (
+        <>
+          {unidad !== undefined && <h3>{t("materia.unidad", { n: unidad })}</h3>}
+          <ul>
+            {obras.map(({ recurso: r, creditos, motivos, clases }) => (
+              <li>
+                <a href={r.url} target="_blank" rel="noopener noreferrer" hreflang={r.idioma}>{r.titulo ?? r.url}</a>
+                <p class="fila-nota">{r.tipo === "video" && t("recorridoTramo.video") + " · "}{[...creditos].join(" / ")}</p>
+                {[...motivos].map((texto) => <p set:html={enLinea(texto)} />)}
+                {clases.length > 0 && (
+                  <p class="fila-nota">
+                    {t("materia.clases")}:
+                    {clases.map((n) => {
+                      const numero = String(n).padStart(2, "0");
+                      const nombre = t("recorridoTramo.clase", { numero, titulo: titulos.get(n)! });
+                      return <a href={ir(materia.carrera, "tramos", materia.id, numero)} aria-label={nombre}>{numero}</a>;
+                    })}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ))}
+    </section>
+  ))}
+</Pagina>
+
+<style>
+  ul {
+    list-style: none;
+    padding: 0;
+    margin-bottom: 1.5rem;
+  }
+  li {
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--linea);
+    overflow-wrap: anywhere;
+  }
+  li > a {
+    font-weight: 700;
+  }
+  p {
+    margin-block: 0.3rem;
+  }
+  p a {
+    margin-inline-start: 0.65rem;
+  }
+</style>

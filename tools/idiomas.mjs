@@ -120,7 +120,7 @@ export const TEXTOS = {
     objetivos: LISTA,
     ...TRES_PREGUNTAS,
     bibliografia: porId("ref", { para_que: TEXTO }),
-    pasos: porId("id", { titulo: TEXTO, texto: TEXTO, pista: TEXTO, para_que: TEXTO }),
+    pasos: porId("id", { titulo: TEXTO, texto: TEXTO, pista: TEXTO, para_que: TEXTO, transcripcion: TEXTO }),
   },
   autoevaluacion: { preguntas: porId("id", { enunciado: TEXTO, explicacion: TEXTO, opciones: LISTA, respuesta_modelo: TEXTO }) },
   recursos: { recursos: porId("id", { titulo: TEXTO, por_que: TEXTO }) },

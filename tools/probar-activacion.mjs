@@ -197,7 +197,10 @@ async function probar(navegador, base, pre, width, caso) {
   const completar = async (page) => {
     const ultimo = page.locator(".gufa-paso.actual"), area = ultimo.locator("textarea.gufa-texto");
     if (await area.count()) await area.fill("Respuesta de prueba, larga como la que pide la entrega. ".repeat(12));
-    await ultimo.locator("[data-accion=entregar], [data-accion=completar]").first().click();
+    const boton = ultimo.locator("[data-accion=entregar], [data-accion=completar]");
+    if (await boton.count()) await boton.first().click();
+    // Una lectura o un recurso no llevan botón: se completan al llegar a ellos.
+    else await ultimo.evaluate((el) => el.scrollIntoView({ block: "center" }));
   };
   /** El estado de los tramos de los dos caminos, en Mi avance y en la página de cada uno, y dónde está el filtro. */
   const estado = async (page, que, esperado, filtro) => {

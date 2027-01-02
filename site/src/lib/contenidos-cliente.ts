@@ -1,9 +1,7 @@
 // La barra de contenidos en el navegador (src/components/Contenidos.astro):
-//   · Marca las clases hechas con el progreso guardado en este navegador.
-//   · En la clase actual, copia el estado de cada paso (hecho, bloqueado, el que se ve) de la clase misma, que lo dibuja
-//     src/lib/clase.ts; los enlaces #paso-<id> los atiende la clase, como los de «Elegir otro paso».
-//   · En compu ancha (80rem o más) se esconde y vuelve, y lo recuerda (gufa:contenidos; un script en la cabeza lo aplica
-//     antes de pintar). Más angosto es un panel: lo abre el botón «Contenidos» (un enlace a la barra, desde el HTML), lo
+//   · Marca las clases hechas con el progreso guardado en este navegador, y la actual apenas se completa su último paso.
+//   · En compu ancha (80rem o más) va plegada: el botón «Contenidos» la despliega (gufa:contenidos=visible lo recuerda;
+//     un script en la cabeza aplica el plegado antes de pintar). Más angosto es un panel: lo abre el botón «Contenidos» (un enlace a la barra, desde el HTML), lo
 //     cierran Escape, tocar el fondo (que no toca lo de atrás) o elegir un enlace.
 //   · No le pide nada a la API: el avance está en este navegador. Si llega avance de otro dispositivo (la llave de «Llevar
 //     mi avance» sincroniza sola, sesion-cliente.ts), vuelve a marcar.
@@ -23,10 +21,10 @@ export function iniciarContenidos(nav: HTMLElement) {
   // Con JS, el enlace a la barra es un botón que la abre.
   abrir.setAttribute("role", "button");
 
-  // --- Esconder en compu, panel en celu.
-  const guardar = (oculta: boolean) => {
+  // --- Plegada por defecto en compu (el botón «Contenidos» la despliega), panel en celu.
+  const guardar = (visible: boolean) => {
     try {
-      if (oculta) localStorage.setItem(CLAVE, "oculta");
+      if (visible) localStorage.setItem(CLAVE, "visible");
       else localStorage.removeItem(CLAVE);
     } catch {
       // Sin localStorage no se recuerda.
@@ -52,7 +50,7 @@ export function iniciarContenidos(nav: HTMLElement) {
   const actuar = () => {
     if (!compu.matches) return abrirPanel();
     delete raiz.dataset.contenidos;
-    guardar(false);
+    guardar(true);
     expandido();
     // El foco, a lo que se está viendo: el paso, la clase o el desafío.
     (nav.querySelector<HTMLElement>('a[aria-current="step"]') ?? nav.querySelector<HTMLElement>('a[aria-current="page"]') ?? nav.querySelector("a"))?.focus();
@@ -69,7 +67,7 @@ export function iniciarContenidos(nav: HTMLElement) {
   cerrar.addEventListener("click", () => {
     if (!compu.matches) return cerrarPanel(true);
     raiz.dataset.contenidos = "oculta";
-    guardar(true);
+    guardar(false);
     expandido();
     abrir.focus();
   });
@@ -131,39 +129,24 @@ export function iniciarContenidos(nav: HTMLElement) {
 
   const clase = document.getElementById("clase");
 
-  // --- Los pasos de la clase actual, como los dibuja la clase.
-  const pasos = [...nav.querySelectorAll<HTMLElement>(".gufa-contenidos-pasos > li")];
-  if (!clase || !pasos.length) return;
+  // --- La clase actual queda hecha apenas se completa su último paso, aunque el guardado todavía no se haya escrito.
+  if (!clase) return;
   const actual = nav.querySelector<HTMLElement>("li[data-clase].actual");
+  const pasosDeClase = [...clase.querySelectorAll<HTMLElement>(".gufa-paso")];
+  if (!actual || !pasosDeClase.length) return;
   let pendiente = false;
-  const copiar = () => {
+  const mirar = () => {
     pendiente = false;
-    const deAUno = clase.dataset.vista === "paso";
-    for (const li of pasos) {
-      const pantalla = document.getElementById(li.querySelector("a")!.hash.slice(1));
-      if (!pantalla) continue;
-      const completo = pantalla.classList.contains("completo");
-      li.classList.toggle("completo", completo);
-      li.classList.toggle("bloqueado", pantalla.classList.contains("bloqueado"));
-      const bloqueado = pantalla.classList.contains("bloqueado");
-      estado(li, completo ? nav.dataset.hecho! : bloqueado ? nav.dataset.bloqueado! : "");
-      const a = li.querySelector("a")!;
-      if (deAUno && !pantalla.hidden) a.setAttribute("aria-current", "step");
-      else a.removeAttribute("aria-current");
-    }
-    // La clase actual queda hecha apenas se completa su último paso.
-    const todos = [...clase.querySelectorAll(".gufa-paso")];
-    if (actual && todos.length && todos.every((p) => p.classList.contains("completo"))) {
-      hechos.set(actual.dataset.clase!, Math.max(hechos.get(actual.dataset.clase!) ?? 0, todos.length));
+    if (pasosDeClase.every((p) => p.classList.contains("completo"))) {
+      hechos.set(actual.dataset.clase!, Math.max(hechos.get(actual.dataset.clase!) ?? 0, pasosDeClase.length));
       marcar();
     }
   };
   const observador = new MutationObserver(() => {
     if (pendiente) return;
     pendiente = true;
-    requestAnimationFrame(copiar);
+    requestAnimationFrame(mirar);
   });
-  observador.observe(clase, { attributes: true, attributeFilter: ["data-vista"] });
-  for (const p of clase.querySelectorAll(".gufa-pantalla")) observador.observe(p, { attributes: true, attributeFilter: ["class", "hidden"] });
-  copiar();
+  for (const p of pasosDeClase) observador.observe(p, { attributes: true, attributeFilter: ["class"] });
+  mirar();
 }

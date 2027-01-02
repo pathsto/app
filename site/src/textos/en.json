@@ -27,7 +27,8 @@
     "tema": "Theme",
     "temaAuto": "Automatic",
     "temaClaro": "Light",
-    "temaOscuro": "Dark"
+    "temaOscuro": "Dark",
+    "mejora": "View or suggest a change on GitHub"
   },
   "portada": {
     "titulo": "Paths To · Open learning",
@@ -279,11 +280,9 @@
       "paso": "“{t}”"
     },
     "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less.",
-    "bajada": {
-      "one": "{n} step · {t}. Each step opens when you finish the one before.",
-      "other": "{n} steps · {t}. Each step opens when you finish the one before."
-    },
+    "bajada": "All in a row, on this same page.",
     "sobre": "About this class",
+    "indice": "In this class",
     "solucion": "Solution",
     "solucionVer": "See the solution",
     "solucionCargando": "Loading the solution…",
@@ -428,6 +427,7 @@
     "pausar": "Pause",
     "seguir": "Keep listening",
     "detener": "Stop",
+    "leyendo": "Reading the class aloud",
     "velocidad": "Speed",
     "voz": "Voice"
   },
@@ -448,7 +448,8 @@
     "mal": "wrong",
     "correcta": "Right.",
     "incorrecta": "Not that one.",
-    "tePusiste": "You marked it: {nota}."
+    "tePusiste": "You marked it: {nota}.",
+    "consigna": "Answer first without looking at the block above. When you confirm, you'll see the feedback."
   },
   "entrega": {
     "intro": "This is saved in your progress. You can submit again: every version is kept.",
@@ -464,7 +465,13 @@
     "sinTitulo": "Video",
     "reproducir": "Play the video",
     "carga": "It loads from {proveedor} when you play it.",
-    "descargar": "Download the video"
+    "descargar": "Download the video",
+    "alternativa": "Read the video alternative"
+  },
+  "intento": {
+    "boton": "I wrote down my attempt",
+    "nota": "Write your attempt above and save it, or press “I wrote down my attempt” if you work on paper: that's what opens the solution.",
+    "listo": "Attempt saved: you can open the solution now."
   },
   "plan": {
     "practica": "Practice: {p}"

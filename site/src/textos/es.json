@@ -27,7 +27,8 @@
     "tema": "Tema",
     "temaAuto": "Automático",
     "temaClaro": "Claro",
-    "temaOscuro": "Oscuro"
+    "temaOscuro": "Oscuro",
+    "mejora": "Ver o proponer mejora de esta página en GitHub"
   },
   "portada": {
     "titulo": "Paths To · Formación abierta",
@@ -279,11 +280,9 @@
       "paso": "«{t}»"
     },
     "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos.",
-    "bajada": {
-      "one": "{n} paso · {t}. Cada paso se abre cuando terminás el anterior.",
-      "other": "{n} pasos · {t}. Cada paso se abre cuando terminás el anterior."
-    },
+    "bajada": "Todo seguido, en esta misma página.",
     "sobre": "Sobre esta clase",
+    "indice": "En esta clase",
     "solucion": "Solución",
     "solucionVer": "Ver la solución",
     "solucionCargando": "Trayendo la solución…",
@@ -428,6 +427,7 @@
     "pausar": "Pausar",
     "seguir": "Seguir escuchando",
     "detener": "Detener",
+    "leyendo": "Leyendo la clase en voz alta",
     "velocidad": "Velocidad",
     "voz": "Voz"
   },
@@ -448,7 +448,8 @@
     "mal": "mal",
     "correcta": "Bien.",
     "incorrecta": "No era esa.",
-    "tePusiste": "Te pusiste: {nota}."
+    "tePusiste": "Te pusiste: {nota}.",
+    "consigna": "Primero respondé sin mirar el bloque de arriba. Al confirmar, vas a ver la devolución."
   },
   "entrega": {
     "intro": "Esto queda guardado en tu progreso. Podés volver a entregar: se guarda cada versión.",
@@ -464,7 +465,13 @@
     "sinTitulo": "Video",
     "reproducir": "Reproducir el video",
     "carga": "Se carga desde {proveedor} cuando lo reproducís.",
-    "descargar": "Descargar el video"
+    "descargar": "Descargar el video",
+    "alternativa": "Leer la alternativa al video"
+  },
+  "intento": {
+    "boton": "Ya anoté mi intento",
+    "nota": "Escribí tu intento arriba y guardalo, o pulsá «Ya anoté mi intento» si trabajás en papel: así se abre la solución.",
+    "listo": "Intento guardado: ya podés abrir la solución."
   },
   "plan": {
     "practica": "Práctica: {p}"

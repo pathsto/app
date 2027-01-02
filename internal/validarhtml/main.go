@@ -1,4 +1,4 @@
-package main
+package validarhtml
 
 import (
 	"fmt"
@@ -112,13 +112,13 @@ func (p *pagina) revisarEnlaces(archivos map[string]bool, paginas map[string]*pa
 	return total
 }
 
-func main() {
-	if len(os.Args) != 2 {
+func Ejecutar(args []string) {
+	if len(args) != 1 {
 		fmt.Fprintln(os.Stderr, "Uso: validar-html <site/dist>")
 		os.Exit(2)
 	}
 	inicio := time.Now()
-	r := validar(os.DirFS(os.Args[1]))
+	r := validar(os.DirFS(args[0]))
 	for _, f := range r.fallas {
 		fmt.Fprintln(os.Stderr, f)
 	}

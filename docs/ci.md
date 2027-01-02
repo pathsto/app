@@ -10,9 +10,9 @@ El CI arma el sitio real una vez y valida todos sus HTML en paralelo con Go. Las
 |---|---|
 | Sitio de ejemplo, por grupo | Arma el sitio de ejemplo y hace las pruebas de su grupo. Son 3, en paralelo: «páginas», «cursos prácticos y repaso» y «evaluaciones» |
 | Niveles | Prueba las clases para profundizar y prender y apagar los niveles, con caminos ficticios que arma aparte |
-| Tests y armado | Que no falte ni haya cambiado lo publicado en `clases-ampliadas.json` y `reversiones.json` (`docs/formato.md`), tipos, tests, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`tools/desplegar.mjs revisar`). Lo deja como artefacto `sitio` |
+| Tests y armado | Que no falte ni haya cambiado lo publicado en `clases-ampliadas.json` y `reversiones.json` (`docs/formato.md`), tipos, tests, paridad del catálogo y de las huellas, traducciones y el sitio con el contenido real, una sola vez. Falla si no entra en los límites de Workers, como el despliegue (`go run ./cmd/pathsto desplegar revisar`). Lo deja como artefacto `sitio` |
 | Combinaciones de niveles | Las cuatro combinaciones de la base y el camino, de `main` o con las marcas de nivel (ver abajo) |
-| Validar HTML (Go) | Baja `sitio`, corre los tests de `tools/validar-html` y revisa `site/dist` sin levantar un servidor |
+| Validar HTML (Go) | Baja `sitio`, corre los tests de `internal/validarhtml` y revisa `site/dist` sin levantar un servidor |
 | Tests y sitio | Corre siempre y exige que los cinco trabajos anteriores hayan terminado bien |
 
 **Qué se controla en el sitio real.** El validador lee HTML5 con el scripting desactivado para incluir los enlaces de `noscript`. Primero guarda los IDs de cada página, incluidos los SVG. Después resuelve enlaces, recursos y anclas contra el mismo armado. Comprueba las portadas, Mi avance, Explorar, Acerca y la presencia de clases en ambos idiomas.
@@ -50,7 +50,7 @@ Cuando las marcas estén en el `main` de los dos repos, este trabajo y su archiv
 
 ```sh
 # Con el sitio armado y Go 1.25 o posterior:
-(cd tools/validar-html && go test -race ./... && go run . ../../site/dist)
+go test -race ./... && go run ./cmd/pathsto validar-html site/dist
 
 npm run probar:navegador                                                  # todo, en un solo proceso
 node tools/probar-navegador.mjs --parte 2 --de 14 --registro parte-2.json # una parte

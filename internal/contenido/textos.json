@@ -1,0 +1,592 @@
+{
+  "carrera": [
+    {
+      "nombre": "titulo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "descripcion",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "vertical",
+      "campos": [
+        {
+          "nombre": "nombre",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "objetivo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "tramos",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "bloque",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "materias",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "bloque",
+          "tipo": "texto"
+        }
+      ]
+    }
+  ],
+  "base": [
+    {
+      "nombre": "titulo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "descripcion",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "tramos",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "materias",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        }
+      ]
+    }
+  ],
+  "materia": [
+    {
+      "nombre": "saber_antes",
+      "tipo": "lista"
+    },
+    {
+      "nombre": "entender",
+      "tipo": "lista"
+    },
+    {
+      "nombre": "construir",
+      "campos": [
+        {
+          "nombre": "que",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "comprobar",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "titulo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "objetivo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "objetivo_con_niveles",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "contenidos",
+      "tipo": "lista"
+    },
+    {
+      "nombre": "proyecto",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "evaluacion_sin_ia",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "licencia",
+      "campos": [
+        {
+          "nombre": "texto",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "codigo",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "clases",
+      "por": "numero",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "practica",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "desafios",
+      "por": "numero",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "evaluacion",
+      "campos": [
+        {
+          "nombre": "verdadero_falso",
+          "campos": [
+            {
+              "nombre": "criterios",
+              "por": "prefijo",
+              "campos": [
+                {
+                  "nombre": "nombre",
+                  "tipo": "texto"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "clase": [
+    {
+      "nombre": "titulo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "objetivos",
+      "tipo": "lista"
+    },
+    {
+      "nombre": "saber_antes",
+      "tipo": "lista"
+    },
+    {
+      "nombre": "entender",
+      "tipo": "lista"
+    },
+    {
+      "nombre": "construir",
+      "campos": [
+        {
+          "nombre": "que",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "comprobar",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "bibliografia",
+      "por": "ref",
+      "campos": [
+        {
+          "nombre": "para_que",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "pasos",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "texto",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "pista",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "para_que",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "transcripcion",
+          "tipo": "texto"
+        }
+      ]
+    }
+  ],
+  "autoevaluacion": [
+    {
+      "nombre": "preguntas",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "enunciado",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "explicacion",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "opciones",
+          "tipo": "lista"
+        },
+        {
+          "nombre": "respuesta_modelo",
+          "tipo": "texto"
+        }
+      ]
+    }
+  ],
+  "recursos": [
+    {
+      "nombre": "recursos",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "por_que",
+          "tipo": "texto"
+        }
+      ]
+    }
+  ],
+  "desafio": [
+    {
+      "nombre": "titulo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "objetivos",
+      "tipo": "lista"
+    }
+  ],
+  "capsulas": [
+    {
+      "nombre": "titulo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "descripcion",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "unidades",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "capsulas",
+          "por": "numero",
+          "campos": [
+            {
+              "nombre": "titulo",
+              "tipo": "texto"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "capsula": [
+    {
+      "nombre": "titulo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "fuentes",
+      "por": "ref",
+      "campos": [
+        {
+          "nombre": "para_que",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "preguntas",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "enunciado",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "explicacion",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "opciones",
+          "tipo": "lista"
+        },
+        {
+          "nombre": "respuesta_modelo",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "repaso",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "enunciado",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "explicacion",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "opciones",
+          "tipo": "lista"
+        },
+        {
+          "nombre": "respuesta_modelo",
+          "tipo": "texto"
+        }
+      ]
+    }
+  ],
+  "comparacion": [
+    {
+      "nombre": "titulo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "pide",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "responde",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "inicial",
+      "campos": [
+        {
+          "nombre": "estado",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "texto",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "esperado",
+      "campos": [
+        {
+          "nombre": "estado",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "texto",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "rotulos",
+      "campos": [
+        {
+          "nombre": "pide",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "inicial",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "responde",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "hizo",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "esperado",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "real",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "textos",
+      "campos": [
+        {
+          "nombre": "pedido",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "accion",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "estados",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "veredicto",
+          "tipo": "texto"
+        }
+      ]
+    },
+    {
+      "nombre": "resultados",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "nombre",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "hizo",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "real",
+          "campos": [
+            {
+              "nombre": "estado",
+              "tipo": "texto"
+            },
+            {
+              "nombre": "texto",
+              "tipo": "texto"
+            }
+          ]
+        },
+        {
+          "nombre": "por_que",
+          "tipo": "texto"
+        }
+      ]
+    }
+  ],
+  "atajo": [
+    {
+      "nombre": "titulo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "descripcion",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "nota_tiempo",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "nota_rapida",
+      "tipo": "texto"
+    },
+    {
+      "nombre": "etapas",
+      "por": "id",
+      "campos": [
+        {
+          "nombre": "titulo",
+          "tipo": "texto"
+        },
+        {
+          "nombre": "lecciones",
+          "por": "numero",
+          "campos": [
+            {
+              "nombre": "titulo",
+              "tipo": "texto"
+            },
+            {
+              "nombre": "ficha",
+              "campos": [
+                {
+                  "nombre": "para_que",
+                  "tipo": "texto"
+                },
+                {
+                  "nombre": "requisitos",
+                  "tipo": "texto"
+                },
+                {
+                  "nombre": "elegilo_si",
+                  "tipo": "texto"
+                }
+              ]
+            },
+            {
+              "nombre": "preguntas",
+              "por": "id",
+              "campos": [
+                {
+                  "nombre": "enunciado",
+                  "tipo": "texto"
+                },
+                {
+                  "nombre": "explicacion",
+                  "tipo": "texto"
+                },
+                {
+                  "nombre": "opciones",
+                  "tipo": "lista"
+                },
+                {
+                  "nombre": "respuesta_modelo",
+                  "tipo": "texto"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

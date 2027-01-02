@@ -280,10 +280,7 @@
       "paso": "«{t}»"
     },
     "fin": "Terminaste la clase. Repasala en unos días: lo que se repasa espaciado se olvida menos.",
-    "bajada": {
-      "one": "{n} paso · {t}. Todo seguido, en esta misma página.",
-      "other": "{n} pasos · {t}. Todo seguido, en esta misma página."
-    },
+    "bajada": "Todo seguido, en esta misma página.",
     "sobre": "Sobre esta clase",
     "indice": "En esta clase",
     "solucion": "Solución",
@@ -431,7 +428,6 @@
     "seguir": "Seguir escuchando",
     "detener": "Detener",
     "leyendo": "Leyendo la clase en voz alta",
-    "nota": "Lee la clase en voz alta con la voz del navegador. Podés detenerla cuando quieras.",
     "velocidad": "Velocidad",
     "voz": "Voz"
   },

@@ -280,10 +280,7 @@
       "paso": "“{t}”"
     },
     "fin": "You finished the class. Review it in a few days: what you review spaced out, you forget less.",
-    "bajada": {
-      "one": "{n} step · {t}. All in a row, on this same page.",
-      "other": "{n} steps · {t}. All in a row, on this same page."
-    },
+    "bajada": "All in a row, on this same page.",
     "sobre": "About this class",
     "indice": "In this class",
     "solucion": "Solution",
@@ -431,7 +428,6 @@
     "seguir": "Keep listening",
     "detener": "Stop",
     "leyendo": "Reading the class aloud",
-    "nota": "Reads the class aloud with the browser's voice. You can stop it at any time.",
     "velocidad": "Speed",
     "voz": "Voice"
   },

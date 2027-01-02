@@ -1,7 +1,7 @@
 // La barra de contenidos en el navegador (src/components/Contenidos.astro):
 //   · Marca las clases hechas con el progreso guardado en este navegador, y la actual apenas se completa su último paso.
-//   · En compu ancha (80rem o más) se esconde y vuelve, y lo recuerda (gufa:contenidos; un script en la cabeza lo aplica
-//     antes de pintar). Más angosto es un panel: lo abre el botón «Contenidos» (un enlace a la barra, desde el HTML), lo
+//   · En compu ancha (80rem o más) va plegada: el botón «Contenidos» la despliega (gufa:contenidos=visible lo recuerda;
+//     un script en la cabeza aplica el plegado antes de pintar). Más angosto es un panel: lo abre el botón «Contenidos» (un enlace a la barra, desde el HTML), lo
 //     cierran Escape, tocar el fondo (que no toca lo de atrás) o elegir un enlace.
 //   · No le pide nada a la API: el avance está en este navegador. Si llega avance de otro dispositivo (la llave de «Llevar
 //     mi avance» sincroniza sola, sesion-cliente.ts), vuelve a marcar.
@@ -21,10 +21,10 @@ export function iniciarContenidos(nav: HTMLElement) {
   // Con JS, el enlace a la barra es un botón que la abre.
   abrir.setAttribute("role", "button");
 
-  // --- Esconder en compu, panel en celu.
-  const guardar = (oculta: boolean) => {
+  // --- Plegada por defecto en compu (el botón «Contenidos» la despliega), panel en celu.
+  const guardar = (visible: boolean) => {
     try {
-      if (oculta) localStorage.setItem(CLAVE, "oculta");
+      if (visible) localStorage.setItem(CLAVE, "visible");
       else localStorage.removeItem(CLAVE);
     } catch {
       // Sin localStorage no se recuerda.
@@ -50,7 +50,7 @@ export function iniciarContenidos(nav: HTMLElement) {
   const actuar = () => {
     if (!compu.matches) return abrirPanel();
     delete raiz.dataset.contenidos;
-    guardar(false);
+    guardar(true);
     expandido();
     // El foco, a lo que se está viendo: el paso, la clase o el desafío.
     (nav.querySelector<HTMLElement>('a[aria-current="step"]') ?? nav.querySelector<HTMLElement>('a[aria-current="page"]') ?? nav.querySelector("a"))?.focus();
@@ -67,7 +67,7 @@ export function iniciarContenidos(nav: HTMLElement) {
   cerrar.addEventListener("click", () => {
     if (!compu.matches) return cerrarPanel(true);
     raiz.dataset.contenidos = "oculta";
-    guardar(true);
+    guardar(false);
     expandido();
     abrir.focus();
   });

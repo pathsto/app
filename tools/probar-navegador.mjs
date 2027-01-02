@@ -687,22 +687,68 @@ async function probarTodoAntesDePensar(ruta) {
     }
     // No revelación: devoluciones ocultas, soluciones ocultas con su botón de intento, alternativa del video plegada.
     assert.equal(await page.locator(".gufa-devolucion:not([hidden])").count(), 0, "hay devoluciones visibles antes de responder");
-    const soluciones = page.locator(".gufa-solucion[data-solucion]");
-    for (const s of await soluciones.all()) {
-      assert.ok(await s.isHidden(), "la solución se ve antes de anotar el intento");
-      const paso = s.locator("xpath=ancestor::*[contains(@class,'gufa-paso')][1]");
-      const boton = paso.locator("[data-accion=intento]");
-      assert.ok(await boton.isVisible(), "el botón «Ya anoté mi intento» no está");
-      await boton.click();
-      await s.waitFor({ state: "visible", timeout: 5000 });
-      assert.ok(!(await boton.isVisible()), "con el intento anotado, el botón sigue");
-      // Persiste: recargar no la vuelve a cerrar.
+    const conSolucion = await page.locator(".gufa-paso:has(.gufa-solucion[data-solucion])").evaluateAll((ps) => ps.map((x) => ({ paso: x.dataset.paso, tipo: x.dataset.tipo })));
+    assert.ok(conSolucion.length > 0, "la clase no tiene soluciones para probar el intento");
+    const solucionDe = (paso) => page.locator(`.gufa-paso[data-paso="${paso}"] .gufa-solucion[data-solucion]`);
+    for (const { paso } of conSolucion) {
+      assert.ok(await solucionDe(paso).isHidden(), `la solución de ${paso} se ve antes de anotar el intento`);
+      assert.ok(await page.locator(`.gufa-paso[data-paso="${paso}"] [data-accion=intento]`).isVisible(), `el botón «Ya anoté mi intento» de ${paso} no está`);
+    }
+    // Un intento que «Guardar» rechaza no habilita la solución: ni al momento ni tras recargar.
+    const practica = conSolucion.find((x) => x.tipo === "practica");
+    if (practica) {
+      const p = page.locator(`.gufa-paso[data-paso="${practica.paso}"]`);
+      await p.locator("textarea.gufa-texto").fill("x");
+      await p.locator("[data-accion=entregar]").click();
+      await p.locator(".gufa-error:not([hidden])").waitFor({ state: "visible", timeout: 5000 });
+      assert.ok(await solucionDe(practica.paso).isHidden(), "un intento rechazado abrió la solución");
       await page.reload({ waitUntil: "load" });
       await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
-      await s.waitFor({ state: "visible", timeout: 5000 });
+      assert.ok(await solucionDe(practica.paso).isHidden(), "tras recargar, la solución del intento rechazado sigue cerrada");
     }
+    // «Ya anoté mi intento» abre solo la solución de ese paso.
+    const error = conSolucion.find((x) => x.tipo === "error_plantado") ?? conSolucion[0];
+    await page.locator(`.gufa-paso[data-paso="${error.paso}"] [data-accion=intento]`).click();
+    await solucionDe(error.paso).waitFor({ state: "visible", timeout: 5000 });
+    for (const { paso } of conSolucion.filter((x) => x.paso !== error.paso))
+      assert.ok(await solucionDe(paso).isHidden(), `«Ya anoté mi intento» en ${error.paso} abrió la de ${paso}`);
+    // La alternativa escrita del video: plegada, se abre sola al tocarla, y no toca el enlace ni la atribución.
     const alternativas = page.locator("details.gufa-video-alternativa");
-    for (const d of await alternativas.all()) assert.ok(!(await d.evaluate((x) => x.open)), "la alternativa del video está abierta antes de tocarla");
+    for (const d of await alternativas.all()) {
+      assert.ok(!(await d.evaluate((x) => x.open)), "la alternativa del video está abierta antes de tocarla");
+      const paso = d.locator("xpath=ancestor::*[contains(@class,'gufa-paso')][1]");
+      assert.ok((await paso.locator(".gufa-recurso a[href]").count()) > 0, "la alternativa tapó el enlace del recurso");
+      assert.ok((await paso.locator(".gufa-nota").first().isVisible()), "la alternativa tapó la atribución");
+      await d.locator("summary").click();
+      assert.ok(await d.evaluate((x) => x.open), "la alternativa del video no se abre al tocarla");
+      assert.ok(await d.locator(".gufa-md").isVisible(), "la alternativa del video no se ve al abrirla");
+    }
+    // La cola de voz lee solo lectura: cada pregunta de los chequeos, cada consigna de la autoevaluación y cada
+    // alternativa del video queda bajo el EXCLUIR con que voz.ts arma la cola (mismo selector: si voz.ts lo cambia,
+    // esto falla). Y la cola no queda vacía: la consigna de la previa sí se lee.
+    const EXCLUIR_VOZ = ".gufa-decision, .gufa-pregunta, .gufa-preguntas, .gufa-autoev-nota, [data-tipo=autoevaluacion] .gufa-nota, .gufa-solucion, .gufa-devolucion, details, textarea, button, input, select, nav, .gufa-progreso, .gufa-escuchar, .gufa-paso-lado, script, style";
+    const cubierto = await page.evaluate((EXCLUIR) => {
+      const bajo = (el) => el.matches(EXCLUIR) || !!el.closest(EXCLUIR);
+      const targets = [
+        ...document.querySelectorAll(".gufa-pregunta .gufa-enunciado, .gufa-autoev-nota, details.gufa-video-alternativa .gufa-md"),
+      ];
+      return targets.every(bajo);
+    }, EXCLUIR_VOZ);
+    assert.ok(cubierto, "la cola de voz leería chequeos, consignas o la alternativa del video");
+    const previa = await page.locator('.gufa-paso[data-tipo="pregunta_previa"] .gufa-consigna').textContent();
+    const lee = await page.evaluate((EXCLUIR) => {
+      const plano = (t) => t.replace(/[^\p{L}\p{N}]/gu, "");
+      const partes = [];
+      const recorrer = (n) => {
+        if (n.nodeType === 3) { const t = plano(n.textContent); if (t) partes.push(t); return; }
+        if (n.nodeType !== 1) return;
+        if (n.matches(EXCLUIR)) return;
+        for (const h of n.childNodes) recorrer(h);
+      };
+      recorrer(document.querySelector(".gufa-pasos-todo"));
+      return partes.join("");
+    }, EXCLUIR_VOZ);
+    assert.ok(lee.includes(previa.replace(/[^\p{L}\p{N}]/gu, "").slice(0, 40)), "la cola de voz no lee la consigna de la previa");
     // La consigna de los chequeos, arriba del primero.
     if (await page.locator(".gufa-autoev-nota").count()) assert.match(await page.locator(".gufa-autoev-nota").first().textContent(), new RegExp(textos.autoev.consigna.slice(0, 20)), "la consigna del chequeo no está");
     console.log(`ok ${ruta}: lectura seguida, soluciones esperan el intento y las devoluciones, responder`);
@@ -1013,10 +1059,10 @@ async function probarExplorarSinJs(ruta) {
 // --- La barra de contenidos
 
 /**
- * La barra de contenidos de una clase (src/components/Contenidos.astro): en compu, a la izquierda con la clase actual
- * marcada y sus pasos, que llevan a cada pantalla; se esconde y lo recuerda al recargar. En celu, el botón «Contenidos»
- * abre el panel, que se cierra con Escape, tocando afuera o eligiendo un paso. Marca la clase hecha con lo guardado en el
- * navegador, y al imprimir no sale.
+ * La barra de contenidos de una clase (src/components/Contenidos.astro): en compu va plegada por defecto (el cuerpo de
+ * lectura aprovecha el ancho; el índice lateral de la clase sigue a la vista) y el botón «Contenidos» la despliega y lo
+ * recuerda. En celu, el botón abre el panel, que se cierra con Escape, tocando afuera o eligiendo un enlace. Marca la
+ * clase hecha con lo guardado en el navegador, y al imprimir no sale.
  */
 async function probarContenidos(page) {
   // Sin llave, la página no le pide nada a la API.
@@ -1029,8 +1075,11 @@ async function probarContenidos(page) {
   const cerrar = nav.locator(".gufa-contenidos-cerrar");
   assert.ok(await nav.getAttribute("aria-label"), "la barra es un <nav> con nombre");
   await page.locator(".con-contenidos[data-listo]").waitFor();
-  assert.ok(await nav.isVisible(), "en compu la barra se ve");
-  assert.ok(!(await abrir.isVisible()), "con la barra a la vista, el botón no hace falta");
+  // Plegada por defecto en compu: el cuerpo de lectura aprovecha el ancho (el índice lateral de la clase sigue a la
+  // vista) y la lista del tramo queda a un toque, en el botón «Contenidos».
+  assert.ok(!(await nav.isVisible()) && (await abrir.isVisible()), "plegada por defecto, queda el botón «Contenidos»");
+  await abrir.click();
+  assert.ok(await nav.isVisible(), "el botón la despliega");
   const actual = nav.locator("li[data-clase] > a[aria-current=page]");
   assert.equal(await actual.count(), 1, "una sola clase actual");
   assert.equal(new URL(await actual.evaluate((a) => a.href)).pathname, new URL(page.url()).pathname, "la actual es esta clase");
@@ -1045,16 +1094,16 @@ async function probarContenidos(page) {
   const claseActual = await page.locator("#clase").evaluate((el) => el.dataset.clase);
   assert.ok(!(await page.locator(`#contenidos li[data-clase="${claseActual}"]`).evaluate((li) => li.classList.contains("hecha"))), "con un paso hecho, la clase no está hecha");
 
-  // Esconder y que lo recuerde.
+  // Plegarse y que lo recuerde.
   await cerrar.click();
-  assert.ok(!(await nav.isVisible()) && (await abrir.isVisible()), "escondida, queda el botón para volver a abrirla");
+  assert.ok(!(await nav.isVisible()) && (await abrir.isVisible()), "plegada, queda el botón para volver a abrirla");
   assert.equal(await abrir.evaluate((b) => document.activeElement === b), true, "el foco va al botón");
   await page.reload({ waitUntil: "load" });
   await page.locator(".con-contenidos[data-listo]").waitFor();
-  assert.ok(!(await nav.isVisible()), "al recargar sigue escondida");
+  assert.ok(!(await nav.isVisible()), "al recargar sigue plegada");
   await abrir.click();
   assert.ok(await nav.isVisible(), "el botón la vuelve a mostrar");
-  assert.equal(await page.evaluate(() => localStorage.getItem("gufa:contenidos")), null);
+  assert.equal(await page.evaluate(() => localStorage.getItem("gufa:contenidos")), "visible", "desplegarla queda guardado");
   assert.ok(
     await page.evaluate(() => document.activeElement?.matches('#contenidos a[aria-current="step"], #contenidos a[aria-current="page"]')),
     "al reabrirla, el foco va al paso o la clase actual",
@@ -1136,12 +1185,18 @@ async function probarSinSalto(ruta) {
           if (js) {
             medidas.push(`${ancho}px CLS ${(await page.evaluate(() => window.__cls)).toFixed(3)}`);
             assert.deepEqual(await page.evaluate(() => window.__barra), [], `a ${ancho}px la barra o su botón se corren al cargar`);
+            // El título no se mueve al recargar. (Con la barra del tramo plegada por defecto, el cuerpo con JS va a
+            // todo el ancho y el botón «Contenidos» ocupa un lugar en la navegación: el layout sin JS, que despliega
+            // la barra, es otro a propósito; lo que no vale es que se mueva cargando o recargando con JS.)
+            await page.reload({ waitUntil: "networkidle" });
+            await page.waitForTimeout(300);
+            const otra = await page.locator("main h1").first().evaluate((h) => h.getBoundingClientRect().top + scrollY);
+            assert.equal(otra, y, `a ${ancho}px el título se corre al recargar con JS`);
           }
         } finally {
           await contexto.close();
         }
       }
-      assert.equal(posiciones[1], posiciones[0], `a ${ancho}px el título se corre ${posiciones[1] - posiciones[0]}px al cargar el JS`);
     }
     console.log(`ok ${ruta} sin salto (${medidas.join(", ")})`);
   } catch (e) {

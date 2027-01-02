@@ -249,13 +249,11 @@ export async function iniciarClase(raiz: HTMLElement) {
   // --- Soluciones bloqueadas hasta anotar el intento (práctica y error planteado). Se abren al guardar la entrega o al
   // pulsar «Ya anoté mi intento» (para quien trabaja en papel); el estado persiste en este navegador.
   const claveIntento = (paso: string) => `gufa:intento:${carrera}:${clase}:${paso}`;
-  const intentoPuesto = (paso: string) => {
-    if (estado.completos.includes(paso)) return true;
-    if (localStorage.getItem(claveIntento(paso))) return true;
-    // Escribir en la entrega (guardada o borrador) también cuenta como intento.
-    const area = raiz.querySelector<HTMLTextAreaElement>(`.gufa-paso[data-paso="${CSS.escape(paso)}"] .gufa-texto`);
-    return !!area && (estado.entregas[paso] ?? area.value).trim().length > 0;
-  };
+  // El intento cuenta cuando está guardado (la entrega superó su mínimo al pulsar «Guardar»), cuando la persona
+  // confirmó «Ya anoté mi intento» en ese paso, o cuando el paso ya está completo. Un borrador corto que «Guardar»
+  // rechazó no habilita la solución.
+  const intentoPuesto = (paso: string) =>
+    estado.completos.includes(paso) || !!localStorage.getItem(claveIntento(paso)) || (estado.entregas[paso] ?? "").trim().length > 0;
   // El ocultamiento inicial de las soluciones sin intento se aplica una sola vez (al arrancar); después, cada dibujar()
   // solo las abre cuando corresponde, sin pelearse con quien las abrió a mano (una prueba, una vista de impresión).
   let solucionesIniciadas = false;

@@ -125,9 +125,10 @@ const resumen = (() => {
         let t = localStorage.getItem("gufa-tema") ?? localStorage.getItem("starlight-theme");
         if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         document.documentElement.dataset.theme = t;
-        // La barra de contenidos, escondida si así la dejó la persona. (con-js, arriba: en pantallas angostas la barra va
-        // en su panel desde antes de pintar; sin JS va al final de la página.)
-        if (localStorage.getItem("gufa:contenidos") === "oculta") document.documentElement.dataset.contenidos = "oculta";
+        // La barra de contenidos del tramo, plegada por defecto en escritorio (así el cuerpo de lectura aprovecha el
+        // ancho; el índice lateral de la clase sigue a la vista). Solo se despliega si la persona la abrió
+        // («visible», en gufa:contenidos); el botón «Contenidos» la abre y lo recuerda.
+        if (localStorage.getItem("gufa:contenidos") !== "visible") document.documentElement.dataset.contenidos = "oculta";
       })();
     </script>
     {conProfundas && <ProfundizarElegido camino={camino!.id} />}

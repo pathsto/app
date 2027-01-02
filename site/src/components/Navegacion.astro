@@ -86,6 +86,19 @@ const abierta = (e: Entrada): boolean => (e.type === "link" ? e.isCurrent : e.en
     padding-block: 0.35rem;
     font-size: var(--t-sm);
   }
+  @media (max-width: 47rem) {
+    .gufa-navegacion {
+      padding-block: 0.15rem;
+      font-size: 0.8125rem;
+    }
+    .gufa-navegacion .migas a {
+      min-height: 2.25rem;
+    }
+    /* En celu la miga del camino se come un renglón: el contexto da el tramo (y el botón «Contenidos» la lista). */
+    .gufa-navegacion .migas li:first-child {
+      display: none;
+    }
+  }
   .gufa-navegacion .migas ol {
     display: flex;
     flex-wrap: wrap;

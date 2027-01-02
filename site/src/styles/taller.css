@@ -427,11 +427,11 @@ hr {
 /* En celu la cabecera se compacta: entran el título y el comienzo de la clase antes de la primera doblez. */
 @media (max-width: 47rem) {
   .cabecera {
-    padding-block: 1.25rem 0.25rem;
+    padding-block: 0.75rem 0.25rem;
   }
   .cabecera h1 {
-    margin: 0.35rem 0 0.5rem;
-    font-size: clamp(1.65rem, 7.2vw, 2.1rem);
+    margin: 0.25rem 0 0.4rem;
+    font-size: clamp(1.5rem, 6.8vw, 1.9rem);
   }
   .cabecera .bajada {
     font-size: 1.05rem;

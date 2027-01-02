@@ -99,6 +99,16 @@
 .gufa-progreso-cifras strong { font-size: var(--t-lg); font-weight: 800; letter-spacing: -.01em; color: var(--tinta); }
 .gufa-progreso-cifras span { color: var(--suave); }
 .gufa-progreso-barra { display: flex; gap: 3px; height: .5rem; }
+/* En celu la barra segmentada decorativa se confunde con un «0»: el estado real queda en el texto «N de M pasos». */
+@media (max-width: 47rem) {
+  .gufa-progreso-barra { display: none; }
+  /* Lo que va antes de la pregunta previa, compacto: la consigna tiene que entrar en la primera pantalla. */
+  .gufa-progreso { margin-top: 0.6rem; padding: 0.5rem 0.8rem 0.35rem; }
+  .gufa-progreso-cifras strong { font-size: 1.05rem; }
+  .gufa-clase-acciones { margin-top: 0.3rem; }
+  .gufa-saber-antes { margin-top: 0.5rem; line-height: 1.45; }
+  .gufa-pasos-todo { margin-top: 0.9rem; }
+}
 .gufa-progreso-barra span { flex-basis: 0; min-width: 4px; border-radius: 999px; background: var(--linea); }
 .gufa-progreso-barra span.hecho { background: var(--acento); }
 .gufa-progreso-barra span.actual { background: var(--sol); box-shadow: inset 0 0 0 1.5px var(--tinta); }
@@ -484,3 +494,17 @@ html:not(.con-js) .gufa-filtro { display: none !important; }
 .gufa-filtro .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .gufa-oculta { margin-block: 1rem; }
 .gufa-oculta .btn { margin-top: .5rem; }
+
+/* En celu la cabecera del paso va en una línea: tipo y título juntos, metadatos chicos. Va al final del archivo,
+   después de las reglas base de los pasos (si no, con la misma especificidad ganan las de arriba). */
+@media (max-width: 47rem) {
+  /* El «Paso N de M» ya lo dice la tarjeta de progreso («N de M pasos»): el rótulo del paso sobra en la primera pantalla. */
+  .gufa-paso-k { display: none; }
+  .gufa-paso-cabecera { margin-bottom: 0.7rem; padding-bottom: 0.5rem; gap: 0.15rem 0.6rem; }
+  .gufa-paso-tipo { display: inline; margin-bottom: 0; font-size: 0.85em; }
+  .gufa-paso-titulo { font-size: 1.2rem; }
+  .gufa-paso-lado { font-size: var(--t-xs); }
+  .gufa-paso.actual .gufa-paso-estado { padding: 0.05rem 0.5rem; }
+  .gufa-pasos-todo { margin-top: 0.55rem; }
+  .cabecera .bajada { margin-top: 0; }
+}

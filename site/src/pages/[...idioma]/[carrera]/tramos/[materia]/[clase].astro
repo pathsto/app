@@ -4,7 +4,6 @@ import {
   idiomas,
   original,
   parametroIdioma,
-  url,
   todasLasMaterias,
   linkError,
   clase as leerClase,
@@ -18,7 +17,6 @@ import {
   idiomaDeArchivo,
   estadoTraduccion,
   archivosDeClase,
-  idiomasDeClase,
   correlativasDeClase,
   terminadosDe,
   type Clase,
@@ -42,7 +40,6 @@ import { tramoVideo } from "../../../../../lib/video";
 import Video from "../../../../../components/Video.astro";
 import Md from "../../../../../components/Md.astro";
 import AvisoIdioma from "../../../../../components/AvisoIdioma.astro";
-import IdiomasDisponibles from "../../../../../components/IdiomasDisponibles.astro";
 import FichaRecurso from "../../../../../components/FichaRecurso.astro";
 import TresPreguntas from "../../../../../components/TresPreguntas.astro";
 import SaberAntes from "../../../../../components/SaberAntes.astro";
@@ -61,13 +58,13 @@ export function getStaticPaths() {
         .filter((c) => c.carpeta)
         .map((c) => ({
           params: { idioma: parametroIdioma(idioma), carrera: m.carrera, materia: m.id, clase: numero(c) },
-          props: { materia: m, clase: leerClase(m, c, idioma), disponibles: idiomasDeClase(m, c) },
+          props: { materia: m, clase: leerClase(m, c, idioma) },
         })),
     ),
   );
 }
 
-const { materia, clase, disponibles } = Astro.props as { materia: Materia; clase: Clase; disponibles: ReturnType<typeof idiomasDeClase> };
+const { materia, clase } = Astro.props as { materia: Materia; clase: Clase };
 const idioma = clase.idioma;
 const t = traductor(idioma);
 const fichas = leerRecursos(materia, idioma);
@@ -105,7 +102,6 @@ const grupos = [
   { titulo: t("biblio.base"), obras: obras.filter((o) => o.grupo === "base") },
   { titulo: t("biblio.profundizar"), obras: obras.filter((o) => o.grupo === "profundizar") },
 ].filter((g) => g.obras.length);
-const ruta = url(materia.carrera, "tramos", materia.id, clase.id.split("/")[1]);
 // El enlace del pie a GitHub: la carpeta real de la clase en el repo de su material.
 const mejora = linkRepo(materia, `clases/${clase.dir.split("/").at(-1)}`) ?? undefined;
 // El número de la clase para su conversación («01»); si no tiene esa forma, la clase no tiene una propia.
@@ -145,7 +141,7 @@ const escapar = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 // Los pasos en orden, cada uno con el nombre de su bloque, y dónde va la decisión: después de la previa y del repaso.
 const enOrden = bloques.flatMap((b) => b.pasos.map((x) => ({ ...x, bloque: b.titulo })));
 const conDecision = (id: string) => decision !== null && decision.antesDe === id;
-const descripcion = clase.objetivos.length ? `${clase.titulo}: ${clase.objetivos.map(sinFormato).join("; ")}.`.replace(/\.\.$/, ".") : t("clase.bajada", { n: total, t: tiempo });
+const descripcion = clase.objetivos.length ? `${clase.titulo}: ${clase.objetivos.map(sinFormato).join("; ")}.`.replace(/\.\.$/, ".") : t("clase.bajada");
 // Las entradas del índice lateral («En esta clase»): la decisión antes de leer va donde va en la clase.
 const indice = [
   ...enOrden.flatMap((x) => [...(conDecision(x.paso.id) ? [{ id: "decision", titulo: t("decision.rotulo") }] : []), { id: `paso-${x.paso.id}`, numero: x.i + 1, titulo: x.titulo, cantidad: x.cantidad }]),
@@ -167,7 +163,7 @@ const rotulo = `${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))} · ${
 
 <Pagina titulo={clase.titulo} idioma={idioma} rotulo={rotulo} ancho="lectura" descripcion={descripcion} avisos={false} sinVecinas mejora={mejora}>
   <p slot="bajada" class="bajada gufa-clase-bajada">
-    {t("clase.bajada", { n: total, t: tiempo })}
+    {t("clase.bajada")}
     {profunda && <span class="gufa-etiqueta">{t("profundizar.etiqueta")}</span>}
     {clase.estado !== "publicada" && <span class="gufa-etiqueta">{t(`estado.${clase.estado ?? "borrador"}`)}</span>}
   </p>
@@ -178,7 +174,6 @@ const rotulo = `${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))} · ${
     </div>
   )}
   <div class="gufa-clase" id="clase" data-carrera={materia.ambito} data-antes={materia.ambito !== materia.carrera ? materia.carrera : undefined} data-clase={clase.id} data-version={clase.version} data-piso={pisoSinRegistrar(clase.pasos, ampliadas[`${materia.ambito}/${clase.id}`] ?? [], new Date())} data-terminado={terminados.length ? JSON.stringify(terminados) : undefined}>
-    <IdiomasDisponibles idiomas={disponibles} idioma={idioma} ruta={ruta} />
     <AvisoIdioma estado={estado} idioma={idioma} />
     {/* Los pasos que se sumaron después de publicar la clase (clase-terminada.ts): lo escribe clase.ts. */}
     {ampliadas[`${materia.ambito}/${clase.id}`] && <p id="sumados" class="gufa-aviso" role="status" hidden />}
@@ -195,7 +190,6 @@ const rotulo = `${escapar(t("clase.meta", { n: clase.id.split("/")[1] }))} · ${
 
     <div class="gufa-clase-acciones">
       <button type="button" id="escuchar" class="gufa-escuchar" aria-pressed="false" hidden>{t("voz.escuchar")}</button>
-      <p class="gufa-nota">{t("voz.nota")}</p>
     </div>
 
     <SaberAntes idioma={idioma} escrito={clase.saber_antes} correlativas={correlativas} />

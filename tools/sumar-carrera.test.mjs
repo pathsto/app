@@ -85,7 +85,8 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     assert.match(estilos(clase), /\.gufa-contenidos/, "la clase carga el CSS de la barra");
     assert.match(clase, /<a class="gufa-contenidos-abrir" href="#contenidos"/, "el botón «Contenidos» está desde el HTML, como enlace a la barra");
     assert.doesNotMatch(clase.slice(clase.indexOf('id="contenidos"'), clase.indexOf("</nav>", clase.indexOf('id="contenidos"'))), /tramos\/leer\//, "y sin otras materias");
-    assert.match(clase, /href="https:\/\/github\.com\/ejemplo\/huerta-ficticia"/, "el pie enlaza su repo");
+    assert.match(clase, /href="https:\/\/github\.com\/ejemplo\/huerta-ficticia\/tree\/HEAD\/materias\/regar\/clases\//, "el pie enlaza la carpeta de la clase en su repo");
+    assert.doesNotMatch(clase.slice(clase.indexOf("<footer")), /github\.com\/ejemplo\/(?:base|capsulas)-ficticia/, "el pie interior no vuelca los otros repos");
     assert.match(clase, /creativecommons\.org\/licenses\/by\/4\.0\//, "el pie muestra la licencia que dice su carrera.json");
     assert.match(clase, /<button type="button" class="gufa-wiki" popovertarget="[^"]+"[^>]*>regar<\/button>/, "la palabra clave de su lectura es un botón");
     assert.match(clase, /class="gufa-wiki-extracto" lang="es">El riego consiste en aportar agua/, "su ficha trae el resumen de Wikipedia");
@@ -242,7 +243,7 @@ test("una carrera sumada solo en carreras.json aparece en el sitio armado con su
     const unidad = pagina("capsulas/capsulas-ficticias/mirar");
     assert.match(unidad, /data-id="mirar\/01"/, "la unidad tiene sus cápsulas, con su id");
     assert.match(unidad, /"curso":"capsulas-ficticias"/, "el avance se guarda con el id del curso");
-    assert.match(unidad, /href="https:\/\/github\.com\/ejemplo\/capsulas-ficticias"/, "el pie enlaza su repo");
+    assert.match(portada.slice(portada.indexOf("<footer")), /href="https:\/\/github\.com\/ejemplo\/capsulas-ficticias"/, "el pie de la portada enlaza su repo");
     const preguntas = JSON.parse(readFileSync(join(dist, "capsulas/capsulas-ficticias/preguntas.json"), "utf8"));
     assert.deepEqual(Object.keys(preguntas.capsulas), ["mirar/01", "mirar/02"], "las preguntas del repaso, de cada cápsula escrita");
     assert.ok(!existsSync(join(dist, "capsulas/capsulas-ficticias/juntar")), "una unidad sin cápsulas escritas no tiene página");

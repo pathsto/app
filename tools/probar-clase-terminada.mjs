@@ -189,14 +189,21 @@ async function probar(navegador, base, pre, donde) {
   }, dias * 86_400_000);
   const completar = async (page, paso) => {
     assert.equal(await page.locator(".gufa-paso.actual").getAttribute("data-paso"), paso, `${donde}: el paso que sigue`);
-    // Un paso hecho se sigue viendo hasta tocar Seguir: al que falta se va por su enlace.
-    await page.evaluate(() => { location.hash = document.querySelector(".gufa-paso.actual").id; });
-    await page.locator(".gufa-paso.actual").waitFor({ state: "visible" });
-    const area = page.locator(".gufa-paso.actual textarea.gufa-texto");
-    if (await area.count()) await area.fill("Respuesta de prueba, larga como la que pide la entrega. ".repeat(12));
-    await page.locator(".gufa-paso.actual").locator("[data-accion=entregar], [data-accion=completar]").first().click();
+    const pasoEl = page.locator(`.gufa-paso[data-paso="${paso}"]`);
+    const area = pasoEl.locator("textarea.gufa-texto");
+    // Por DOM, sin el scroll que Playwright hace al hacer click: ese desplazamiento dispararía el «llegar» que
+    // completa una lectura o un recurso antes de que esta prueba los visite (en WebKit, siempre).
+    if (await area.count())
+      await area.evaluate((el) => {
+        el.value = "Respuesta de prueba, larga como la que pide la entrega. ".repeat(12);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    const boton = pasoEl.locator("[data-accion=entregar], [data-accion=completar]");
+    if (await boton.count()) await boton.first().dispatchEvent("click");
+    // Una lectura o un recurso no llevan botón: se completan al llegar a ellos.
+    else await pasoEl.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await page.waitForFunction(([k, p]) => JSON.parse(localStorage.getItem(k) ?? "{}").completos?.includes(p), [CLASE, paso]).catch(async (e) => {
-      const queda = await page.evaluate((k) => ({ ruta: location.pathname + location.hash, actual: document.querySelector(".gufa-paso.actual")?.dataset.paso, aLaVista: [...document.querySelectorAll(".gufa-paso")].filter((x) => x.checkVisibility()).map((x) => x.dataset.paso), guardado: localStorage.getItem(k) }), CLASE);
+      const queda = await page.evaluate((k) => ({ ruta: location.pathname + location.hash, actual: document.querySelector(".gufa-paso.actual")?.dataset.paso, guardado: localStorage.getItem(k) }), CLASE);
       assert.fail(`${donde}: no se completó ${paso}: ${JSON.stringify(queda)} (${e.message})`);
     });
   };
@@ -259,9 +266,9 @@ async function probar(navegador, base, pre, donde) {
   // Otro cambio: le quedan los tres. Y si hace los nuevos, no queda nada que avisar.
   await version(antes, "otra");
   await ver(antes, "dos cambios", true, t.tres, 7, t.etiqueta.replace("2", "3"));
-  // Un chequeo que se sumó se nombra con su título, y dice cuántas preguntas tiene.
+  // Un chequeo que se sumó se nombra con su título, y dice cuántas preguntas tiene, en el paso y en el índice de la clase.
   await abrirClase(antes);
-  for (const donde2 of ['.gufa-paso[data-paso="z"] h2', '.gufa-indice-pasos li[data-paso="z"] a'])
+  for (const donde2 of ['.gufa-paso[data-paso="z"] h2', '.gufa-indice-clase a[href="#paso-z"]'])
     // El espacio de antes del punto es duro: si el renglón se corta, se corta después.
     assert.ok((await antes.locator(donde2).textContent()).replace(/[^\S\u00a0]+/g, " ").includes(t.sumado.replace(" ·", "\u00a0·")), `${donde}: ${donde2}: ${await antes.locator(donde2).textContent()}`);
   await version(antes, "despues");
@@ -346,24 +353,28 @@ async function probar(navegador, base, pre, donde) {
     await cerrar(p);
   }
 
-  // Un paso por contestar con el que sigue ya hecho: «Seguir» no lo saltea, y dice que falta. También sin nada registrado.
-  const seguir = (page) => page.evaluate(() => { const s = document.querySelector("#paso-seguir"), f = document.querySelector("#paso-falta"); return [s.hidden ? null : document.querySelector(s.getAttribute("href")).dataset.paso, !f.hidden]; });
-  const verPaso = (page, paso) => page.evaluate((x) => { location.hash = document.querySelector(`.gufa-paso[data-paso="${x}"]`).id; }, paso).then(() => page.locator(`.gufa-paso[data-paso="${paso}"]`).waitFor({ state: "visible" }));
+  // Un paso por contestar con el que sigue ya hecho: el paso que sigue es el que falta, aunque se esté mirando otro.
+  // La clase no se marca terminada (#fin) mientras falte uno. También sin nada registrado.
+  const actual = (page) => page.evaluate(() => document.querySelector(".gufa-paso.actual")?.dataset.paso);
   const salteado = await abrir("antes", hecha(P1.filter((x) => x !== "autoevaluacion"), 1));
   await abrirClase(salteado);
-  assert.equal(await salteado.locator('.gufa-paso[data-paso="autoevaluacion"]').isVisible(), true, `${donde}: abre en el que falta`);
-  assert.deepEqual(await seguir(salteado), [null, true], `${donde}: no saltea uno sin contestar`);
-  await verPaso(salteado, "entrega");
-  assert.deepEqual(await seguir(salteado), ["autoevaluacion", false], `${donde}: del último, hecho, vuelve al que falta`);
+  assert.equal(await salteado.locator('.gufa-paso[data-paso="autoevaluacion"]').isVisible(), true, `${donde}: el que falta se ve`);
+  assert.equal(await actual(salteado), "autoevaluacion", `${donde}: el paso que sigue es el que falta`);
+  assert.equal(await salteado.locator("#fin").isVisible(), false, `${donde}: no está terminada`);
+  await salteado.locator('.gufa-paso[data-paso="entrega"]').evaluate((el) => el.scrollIntoView({ block: "start" }));
+  assert.equal(await actual(salteado), "autoevaluacion", `${donde}: mirar otro paso no saltea el que falta`);
   await cerrar(salteado);
-  // Desde uno hecho, si lo que sigue todavía no se puede hacer, lleva al que falta, que está antes. Y uno nuevo que es una lectura se completa con «Seguir».
+  // Desde uno hecho, el paso que sigue es el primero sin hacer, aunque esté antes de lo que se mira. Uno nuevo que es
+  // una lectura se completa al llegar a él.
   const vuelve = await abrir("despues", hecha(P1, 6));
   await abrirClase(vuelve);
-  assert.deepEqual(await seguir(vuelve), ["aviso", false], `${donde}: el nuevo es una lectura`);
-  await verPaso(vuelve, "autoevaluacion");
-  assert.deepEqual(await seguir(vuelve), ["x", false], `${donde}: va al nuevo que falta`);
-  await vuelve.locator("#paso-seguir").click();
-  await vuelve.locator('.gufa-paso[data-paso="x"]').waitFor({ state: "visible" });
+  assert.equal(await actual(vuelve), "x", `${donde}: el nuevo es una lectura y es el que falta`);
+  await completar(vuelve, "x");
+  try {
+    await vuelve.waitForFunction(() => document.querySelector(".gufa-paso.actual")?.dataset.paso === "y", null, { timeout: 5000 });
+  } catch {
+    assert.equal(await actual(vuelve), "y", `${donde}: el siguiente que falta`);
+  }
   await cerrar(vuelve);
 
   // La pestaña de antes, abierta cuando salió el cambio. Con los otros pasos de antes, terminarla ahí vale.

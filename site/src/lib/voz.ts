@@ -1,7 +1,8 @@
-// Lectura en voz alta de una lectura de la clase, con la voz del sistema (Web Speech API): gratis y sin servidor.
+// Lectura en voz alta de la clase, con la voz del sistema (Web Speech API): gratis y sin servidor. Un único control
+// «Escuchar / Detener», arriba de la clase; mientras reproduce, «Detener» queda accesible en una barra mínima fija.
 // Lee oración por oración (Chrome corta los textos largos a los ~15 s) y resalta la oración y la palabra que lee
-// con la API de resaltado de CSS, sin tocar el HTML. Lee con una voz del idioma de la lectura (el de la página, o el
-// del original si la lectura todavía no está traducida); si el navegador no tiene voces de ese idioma, no se muestra.
+// con la API de resaltado de CSS, sin tocar el HTML. Lee solo el contenido de lectura: nunca chequeos, soluciones
+// (abiertas o cerradas), devoluciones, pistas, la alternativa escrita de un video, la decisión ni los controles.
 // No importa textos.ts (usa import.meta.glob de Vite): recibe el traductor, así node --test la puede importar.
 import type { T } from "./traductor.ts";
 
@@ -74,16 +75,23 @@ interface Tramo {
   nodos: Text[];
   inicio: number;
   fin: number;
+  idioma: string;
 }
 
 const BLOQUES = "h1, h2, h3, h4, p, li, td, th, figcaption, dt, dd";
-const VELOCIDADES = [0.75, 1, 1.25, 1.5, 1.75, 2];
 
-function tramos(md: HTMLElement, idioma: string): Tramo[] {
+// Lo que no es lectura: las preguntas y su devolución, las soluciones (abiertas o cerradas), lo plegado (la pista,
+// la alternativa escrita de un video), la decisión antes de leer, los controles y la navegación.
+const EXCLUIR = ".gufa-decision, .gufa-pregunta, .gufa-solucion, .gufa-devolucion, details, textarea, button, input, select, nav, .gufa-progreso, .gufa-escuchar, .gufa-paso-lado, script, style";
+
+function tramos(articulo: HTMLElement): Tramo[] {
   // Los elementos de texto más internos: un li con párrafos adentro se lee por sus párrafos.
-  const els = [...md.querySelectorAll(BLOQUES)].filter((el) => !el.querySelector(BLOQUES) && !el.closest("pre, .gufa-sin-traducir, .gufa-ampliar"));
+  const els = [...articulo.querySelectorAll(BLOQUES)].filter(
+    (el) => !el.querySelector(BLOQUES) && !el.closest(EXCLUIR) && !el.closest("pre, .gufa-sin-traducir, .gufa-ampliar"),
+  );
   return els.flatMap((el) => {
     const nodos: Text[] = [];
+    const idioma = el.closest<HTMLElement>("[lang]")?.lang ?? idiomaDePagina();
     // De una fórmula se lee su MathML, no el dibujo de KaTeX ni el LaTeX de la anotación (ver tools/medios.mjs). Lo que va
     // en un popover (la ficha de una palabra clave de Wikipedia) y el enlace que amplía un diagrama no son parte de la lectura.
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
@@ -91,7 +99,7 @@ function tramos(md: HTMLElement, idioma: string): Tramo[] {
     });
     while (w.nextNode()) nodos.push(w.currentNode as Text);
     const texto = nodos.map((n) => n.data).join("");
-    return oraciones(texto, idioma).map(([inicio, fin]) => ({ el, nodos, inicio, fin }));
+    return oraciones(texto, idioma).map(([inicio, fin]) => ({ el, nodos, inicio, fin, idioma }));
   });
 }
 
@@ -122,35 +130,51 @@ type Highlights = { set(n: string, h: unknown): void; delete(n: string): void };
 const resaltados = (): Highlights | null => (typeof CSS !== "undefined" && "highlights" in CSS ? (CSS as unknown as { highlights: Highlights }).highlights : null);
 const Resaltado = (globalThis as unknown as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
 
-export interface Voz {
-  /** Corta la lectura si está leyendo dentro de este elemento (al cerrar o completar un paso). */
-  detenerSi(dentro: Element): void;
-  /** Si el navegador tiene voz para leer esa lectura (en su idioma), o alguna de la página: si no, Escuchar no se muestra. */
-  hay(lectura?: Element): boolean;
-  /** Avisa cada vez que cambian las voces (el navegador las carga tarde). */
-  alCambiar(fn: () => void): void;
+/** El texto que se lee en voz alta: solo el contenido de lectura. Exportado para probarlo. */
+export function textoDeLectura(articulo: HTMLElement): string {
+  const partes: string[] = [];
+  for (const t of tramos(articulo)) {
+    const texto = textoDe(t).trim();
+    if (texto) partes.push(texto);
+  }
+  return partes.join("\n");
 }
 
-/** Prepara los controles de voz de cada .gufa-lectura dentro de raiz. */
-export function iniciarVoz(raiz: HTMLElement, t: T): Voz {
-  const nada: Voz = { detenerSi() {}, hay: () => false, alCambiar() {} };
-  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return nada;
+/** Prepara el único control de voz de la clase (el botón #escuchar dentro de raiz). Lee todo el contenido de lectura
+ * del artículo (.gufa-pasos-todo), en el idioma de la página o el de cada lectura traducida. */
+export function iniciarVoz(raiz: HTMLElement, t: T): void {
+  const boton = raiz.querySelector<HTMLButtonElement>("#escuchar");
+  const articulo = raiz.querySelector<HTMLElement>(".gufa-pasos-todo");
+  if (!boton || !articulo) return;
+  const nada = () => {
+    boton.hidden = true;
+  };
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return nada();
   const synth = window.speechSynthesis;
-  const lecturas = [...raiz.querySelectorAll<HTMLElement>(".gufa-lectura")];
-  const idiomaDe = (l: HTMLElement) => l.dataset.lang || idiomaDePagina();
-  // Las voces de cada idioma que hay en la página, ya ordenadas.
+  const idiomas = new Set<string>([idiomaDePagina()]);
+  articulo.querySelectorAll<HTMLElement>("[data-lang]").forEach((el) => idiomas.add(el.dataset.lang!));
+  // Las voces de cada idioma de la página, ya ordenadas.
   let voces = new Map<string, SpeechSynthesisVoice[]>();
   const clave = (idioma: string) => (idioma === "es" ? "gufa:voz:voz" : `gufa:voz:voz:${idioma}`);
-  let velocidad = Number(localStorage.getItem("gufa:voz:velocidad")) || 1;
-  if (!VELOCIDADES.includes(velocidad)) velocidad = 1;
 
   // Estado de la lectura en curso
-  let activa: HTMLElement | null = null;
   let lista: Tramo[] = [];
   let actual = 0;
-  let estado: "parado" | "leyendo" | "pausa" = "parado";
+  let sonando = false;
   let turno = 0; // invalida los eventos de un enunciado que ya se canceló
-  const avisos: (() => void)[] = [];
+  const barra = document.createElement("div");
+  barra.className = "gufa-barra-audio";
+  barra.hidden = true;
+  {
+    const rotulo = document.createElement("span");
+    rotulo.textContent = t("voz.leyendo");
+    const detener = document.createElement("button");
+    detener.type = "button";
+    detener.textContent = t("voz.detener");
+    detener.addEventListener("click", detenerVoz);
+    barra.append(rotulo, detener);
+    document.body.append(barra);
+  }
 
   const voz = (idioma: string) => {
     const lista = voces.get(idioma) ?? [];
@@ -158,14 +182,9 @@ export function iniciarVoz(raiz: HTMLElement, t: T): Voz {
   };
 
   function pintar() {
-    for (const l of lecturas) {
-      const esta = l === activa ? estado : "parado";
-      const play = l.querySelector<HTMLButtonElement>(".gufa-voz-play")!;
-      play.textContent = t(esta === "leyendo" ? "voz.pausar" : esta === "pausa" ? "voz.seguir" : "voz.escuchar");
-      play.setAttribute("aria-pressed", String(esta === "leyendo"));
-      l.querySelector<HTMLElement>(".gufa-voz-panel")!.hidden = esta === "parado";
-      l.classList.toggle("escuchando", esta !== "parado");
-    }
+    boton.textContent = t(sonando ? "voz.detener" : "voz.escuchar");
+    boton.setAttribute("aria-pressed", String(sonando));
+    barra.hidden = !sonando;
   }
 
   function limpiar() {
@@ -196,19 +215,17 @@ export function iniciarVoz(raiz: HTMLElement, t: T): Voz {
   function decir(i: number) {
     const mio = ++turno;
     synth.cancel();
-    if (i >= lista.length) return detener();
+    if (i >= lista.length) return detenerVoz();
     actual = i;
-    estado = "leyendo";
     pintar();
     const t = lista[i];
     const crudo = textoDe(t);
     const margen = crudo.length - crudo.trimStart().length;
     const u = new SpeechSynthesisUtterance(crudo.trim());
-    const idioma = activa ? idiomaDe(activa) : idiomaDePagina();
-    const v = voz(idioma);
+    const v = voz(t.idioma);
     if (v) u.voice = v;
-    u.lang = v?.lang ?? idioma;
-    u.rate = velocidad;
+    u.lang = v?.lang ?? t.idioma;
+    u.rate = 1;
     limpiar();
     resaltar(t, t.inicio, t.fin, "gufa-oracion");
     aLaVista(t);
@@ -219,91 +236,46 @@ export function iniciarVoz(raiz: HTMLElement, t: T): Voz {
       if (largo) resaltar(t, desde, Math.min(desde + largo, t.fin), "gufa-palabra");
     };
     u.onend = () => {
-      if (mio === turno && estado === "leyendo") decir(i + 1);
+      if (mio === turno && sonando) decir(i + 1);
     };
     u.onerror = (e) => {
-      if (mio === turno && e.error !== "interrupted" && e.error !== "canceled") detener();
+      if (mio === turno && e.error !== "interrupted" && e.error !== "canceled") detenerVoz();
     };
     synth.resume(); // Chrome a veces queda en pausa y no arranca
     synth.speak(u);
   }
 
-  function detener() {
+  function detenerVoz() {
     turno++;
     synth.cancel();
-    estado = "parado";
+    sonando = false;
     actual = 0;
-    activa = null;
     limpiar();
-    pintar();
-  }
-
-  function pausar() {
-    // Cancelar y retomar desde la oración es más confiable que pause()/resume() (en Android pause corta).
-    turno++;
-    synth.cancel();
-    estado = "pausa";
     pintar();
   }
 
   function cargarVoces() {
     const todas = synth.getVoices();
-    voces = new Map([...new Set(lecturas.map(idiomaDe))].map((i) => [i, ordenarVoces(todas, i)]));
-    for (const l of lecturas) {
-      const idioma = idiomaDe(l);
-      const lista = voces.get(idioma) ?? [];
-      l.querySelector<HTMLButtonElement>(".gufa-voz-play")!.hidden = lista.length === 0;
-      const sel = l.querySelector<HTMLSelectElement>(".gufa-voz-voz")!;
-      sel.replaceChildren(...lista.map((v) => new Option(`${v.name} (${v.lang})`, v.voiceURI, false, v === voz(idioma))));
-      sel.closest<HTMLElement>("label")!.hidden = lista.length < 2;
+    voces = new Map([...idiomas].map((i) => [i, ordenarVoces(todas, i)]));
+    // Si el navegador no tiene ninguna voz para el idioma de la página, el control no se muestra.
+    boton.hidden = (voces.get(idiomaDePagina())?.length ?? 0) === 0;
+  }
+
+  boton.addEventListener("click", () => {
+    if (sonando) return detenerVoz();
+    sonando = true;
+    lista = tramos(articulo);
+    if (!lista.length) {
+      sonando = false;
+      return pintar();
     }
-    avisos.forEach((fn) => fn());
-  }
-
-  for (const l of lecturas) {
-    const md = l.querySelector<HTMLElement>(".gufa-md")!;
-    const vel = l.querySelector<HTMLSelectElement>(".gufa-voz-vel")!;
-    const numero = new Intl.NumberFormat(idiomaDePagina());
-    vel.replaceChildren(...VELOCIDADES.map((x) => new Option(`${numero.format(x)}×`, String(x), false, x === velocidad)));
-
-    l.querySelector(".gufa-voz-play")!.addEventListener("click", () => {
-      if (activa === l && estado === "leyendo") return pausar();
-      if (activa === l && estado === "pausa") return decir(actual);
-      detener();
-      activa = l;
-      lista = tramos(md, idiomaDe(l));
-      decir(0);
-    });
-    l.querySelector(".gufa-voz-parar")!.addEventListener("click", detener);
-    vel.addEventListener("change", () => {
-      velocidad = Number(vel.value);
-      localStorage.setItem("gufa:voz:velocidad", vel.value);
-      lecturas.forEach((o) => (o.querySelector<HTMLSelectElement>(".gufa-voz-vel")!.value = vel.value));
-      if (activa === l && estado === "leyendo") decir(actual);
-    });
-    l.querySelector<HTMLSelectElement>(".gufa-voz-voz")!.addEventListener("change", (e) => {
-      localStorage.setItem(clave(idiomaDe(l)), (e.target as HTMLSelectElement).value);
-      cargarVoces();
-      if (activa === l && estado === "leyendo") decir(actual);
-    });
-  }
+    pintar();
+    decir(0);
+  });
 
   cargarVoces();
+  boton.hidden = true; // hasta saber si hay voces
   synth.addEventListener?.("voiceschanged", cargarVoces);
   // Al salir de la página o dejarla en segundo plano en el celu, que no siga hablando sola.
-  addEventListener("pagehide", detener);
-
-  return {
-    detenerSi(dentro: Element) {
-      if (activa && dentro.contains(activa)) detener();
-    },
-    hay(lectura?: Element) {
-      const l = lectura?.querySelector<HTMLElement>(".gufa-lectura") ?? (lectura as HTMLElement | undefined);
-      if (l?.classList.contains("gufa-lectura")) return (voces.get(idiomaDe(l))?.length ?? 0) > 0;
-      return [...voces.values()].some((v) => v.length > 0);
-    },
-    alCambiar(fn) {
-      avisos.push(fn);
-    },
-  };
+  addEventListener("pagehide", detenerVoz);
 }

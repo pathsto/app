@@ -90,26 +90,13 @@ function paginas(dir, marca) {
 const clases = (dir) => paginas(dir, /data-tipo="pregunta_previa"/);
 
 /**
- * La clase se ve de a un paso por pantalla: si el paso actual no es el que se ve (por ejemplo, después de un chequeo, que
- * se queda para leer la devolución, o en la decisión antes de leer), Seguir lleva hasta él.
+ * La clase se lee seguida: todos los pasos a la vista. «El paso actual» (el primero que falta) se lleva al centro de
+ * la pantalla, como quien llega a él leyendo.
  */
 async function irAlActual(page) {
   const actual = page.locator(".gufa-paso.actual");
-  for (let i = 0; i < 4 && !(await actual.isVisible()); i++) {
-    const seguir = page.locator("#paso-seguir");
-    // En la decisión, Seguir aparece recién al elegir.
-    if ((await page.locator("#decision").isVisible()) && (await seguir.isHidden())) {
-      await page.locator("#decision input[name=decision]").first().check();
-      await seguir.waitFor({ timeout: 5000 });
-    }
-    assert.ok(await seguir.isVisible(), "el paso actual no se ve y no hay Seguir para llegar");
-    await seguir.click();
-  }
-  assert.ok(await actual.isVisible(), "Seguir no llevó al paso actual");
-  const otros = await page.locator(".gufa-pantalla:not([hidden])").count();
-  assert.equal(otros, 1, "se ve más de una pantalla a la vez");
-  const hash = new URL(page.url()).hash;
-  assert.ok(hash === "" || hash === `#${await actual.getAttribute("id")}`, `la dirección (${hash}) no es la del paso que se ve`);
+  await actual.waitFor({ state: "attached" });
+  await actual.evaluate((el) => el.scrollIntoView({ block: "center" }));
 }
 
 /** Completa el paso actual con lo que pida. Devuelve false si es de un tipo que no sabe completar. */
@@ -128,6 +115,11 @@ async function completarActual(page) {
     await completar.click();
   } else if ((await li.getAttribute("data-tipo")) === "autoevaluacion") {
     await responderChequeo(page, li);
+  } else if ((await li.getAttribute("data-tipo")) === "lectura" || (await li.getAttribute("data-tipo")) === "recurso") {
+    // No llevan botón: se completan al llegar a ellos.
+    await li.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await li.waitFor({ state: "attached" });
+    await page.waitForFunction((id) => document.querySelector(`#paso-${id}`).classList.contains("completo"), await li.getAttribute("data-paso"), { timeout: 5000 });
   } else {
     return false;
   }
@@ -319,8 +311,12 @@ async function probarClase(ruta) {
     }
     assert.ok(hechos >= PASOS, `avanzó ${hechos} pasos de ${PASOS}`);
     await probarPantallas(page);
+    // Al completar un paso, la clase se desplaza hasta él: una lectura o un recurso que entra a la vista se da por hecho.
+    // El resumen cuenta los pasos hechos de verdad, que pueden ser más que los que esta prueba completó con su acción.
+    const hechosEnPagina = await page.locator(".gufa-paso.completo").count();
+    assert.ok(hechosEnPagina >= hechos, `la página no muestra los ${hechos} pasos hechos`);
     const progreso = await page.locator("#progreso-hechos").textContent();
-    assert.match(progreso ?? "", new RegExp(`\\b${hechos}\\b`), `el resumen no muestra ${hechos} pasos hechos: «${progreso}»`);
+    assert.match(progreso ?? "", new RegExp(`\\b${hechosEnPagina}\\b`), `el resumen no muestra ${hechosEnPagina} pasos hechos: «${progreso}»`);
     // El ámbito: la carrera de la dirección o, si la materia es común, su base.
     const { ambito, clase, enCarrera, guardados, conFecha } = await page.locator("#clase").evaluate((el) => {
       const ambito = el.dataset.carrera;
@@ -331,8 +327,8 @@ async function probarClase(ruta) {
       const conFecha = Object.values(guardado.fechas ?? {}).filter((f) => new Date(f).toDateString() === hoy).length;
       return { ambito, clase, enCarrera, guardados: Array.isArray(guardado.completos) ? guardado.completos.length : 0, conFecha };
     });
-    assert.equal(guardados, hechos, `el navegador no guardó los ${hechos} pasos en gufa:${ambito}:${clase}`);
-    assert.equal(conFecha, hechos, `el navegador no guardó la fecha de hoy de los ${hechos} pasos`);
+    assert.equal(guardados, hechosEnPagina, `el navegador no guardó los ${hechosEnPagina} pasos en gufa:${ambito}:${clase}`);
+    assert.ok(conFecha >= hechos && conFecha <= hechosEnPagina, `la fecha de hoy no acompaña a los pasos (${conFecha} de ${hechosEnPagina})`);
     if (ambito !== enCarrera) comunes++;
     // Mi avance, en el mismo idioma: la materia aparece empezada en cada carrera que guarda su avance con ese ámbito
     // (en una común, en todas las que la usan).
@@ -356,7 +352,7 @@ async function probarClase(ruta) {
     // La tira de actividad: hoy (el último día, el que tiene el foco) tiene los pasos de recién.
     const hoy = page.locator('.gufa-tira [role="gridcell"][tabindex="0"]');
     await hoy.waitFor({ timeout: 5000 });
-    assert.match((await hoy.getAttribute("aria-label")) ?? "", new RegExp(`^${hechos}\\b`), "la tira no muestra los pasos de hoy");
+    assert.match((await hoy.getAttribute("aria-label")) ?? "", new RegExp(`^${hechosEnPagina}\\b`), "la tira no muestra los pasos de hoy");
     assert.match((await hoy.getAttribute("class")) ?? "", /\bnivel-4\b/, "hoy es el día con más pasos: el tono más fuerte");
     assert.deepEqual(reales(), [], "errores en la consola");
     console.log(`ok ${ruta} (${hechos} pasos${ambito !== enCarrera ? `, materia común: avance en ${ambito}` : ""})`);
@@ -634,44 +630,24 @@ try {
 
 // --- La clase de a un paso por pantalla
 
-/** Anterior vuelve al paso de antes y su dirección; «atrás» del navegador también; «Ver todo junto» muestra todos. */
+/** La clase se lee seguida: todos los pasos a la vista. La dirección de un paso lo lleva a la pantalla; «atrás» vuelve. */
 async function probarPantallas(page) {
-  await irAlActual(page);
-  const actual = await page.locator(".gufa-paso.actual").getAttribute("id");
-  await page.locator("#paso-anterior").click();
-  const antes = await page.locator(".gufa-pantalla:not([hidden])").getAttribute("id");
-  assert.notEqual(antes, actual, "Anterior no cambió de pantalla");
-  assert.equal(new URL(page.url()).hash, `#${antes}`);
+  const pasos = await page.locator(".gufa-paso").all();
+  assert.ok(pasos.length > 1, "la clase no tiene pasos");
+  for (const p of pasos) assert.ok(await p.isVisible(), `el paso ${await p.getAttribute("data-paso")} no se ve seguido`);
+  const objetivo = pasos[Math.min(1, pasos.length - 1)];
+  const id = await objetivo.getAttribute("id");
+  await page.evaluate((id) => (location.hash = `#${id}`), id);
+  await page.waitForFunction((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight; }, id, { timeout: 5000 });
+  assert.equal(new URL(page.url()).hash, `#${id}`);
   await page.goBack();
-  await page.locator(`#${actual}:not([hidden])`).waitFor({ timeout: 5000 });
-  // Con atrás del navegador, el foco va al título del paso, como con Seguir.
-  await page.waitForFunction((id) => document.activeElement === document.querySelector(`#${id} h2`), actual, { timeout: 5000 });
-  await page.goForward();
-  await page.waitForFunction((id) => document.activeElement === document.querySelector(`#${id} h2`), antes, { timeout: 5000 });
-  await page.goBack();
-  await page.locator(`#${actual}:not([hidden])`).waitFor({ timeout: 5000 });
-  // Un paso bloqueado no se abre por su dirección: lleva al actual.
-  const bloqueado = await page.locator(".gufa-paso.bloqueado").first().getAttribute("id").catch(() => null);
-  if (bloqueado) {
-    await page.evaluate((id) => (location.hash = id), bloqueado);
-    await page.locator(`#${actual}:not([hidden])`).waitFor({ timeout: 5000 });
-    assert.ok(await page.locator(`#${bloqueado}`).isHidden(), "un paso bloqueado se abrió por su dirección");
-  }
-  const total = await page.locator(".gufa-pantalla").count();
-  await page.locator("#ver-todo").click();
-  assert.equal(await page.locator(".gufa-pantalla:not([hidden])").count(), total, "«Ver todo junto» no muestra todos los pasos");
-  assert.ok(await page.locator("#paso-nav").isHidden(), "con todo junto, Anterior y Seguir sobran");
-  if (bloqueado) {
-    const accion = page.locator(`#${bloqueado} [data-accion], #${bloqueado} .gufa-responder`).first();
-    if (await accion.count()) assert.ok(await accion.isDisabled(), "un paso bloqueado se puede completar o responder");
-  }
-  await page.locator("#ver-todo").click();
-  assert.equal(await page.locator(".gufa-pantalla:not([hidden])").count(), 1);
+  await page.waitForFunction(() => !location.hash, null, { timeout: 5000 });
 }
 
 /**
- * «Ver todo junto» se recuerda para todas las clases. En una clase nueva, con la pregunta previa sin responder, lo que
- * viene después se ve solo por su título; al imprimir, todo. Al responder la previa (y elegir en la decisión) se abre.
+ * La clase se lee seguida: todos los pasos se ven enteros desde el principio. Lo que sí espera es el intento: las
+ * soluciones (práctica y error planteado) quedan ocultas hasta anotarlo, las devoluciones de los chequeos hasta
+ * responder, y la alternativa escrita de un video va plegada. Al anotar el intento (o entregar), se abren y persisten.
  */
 async function probarTodoAntesDePensar(ruta) {
   const contexto = await navegador.newContext();
@@ -682,79 +658,47 @@ async function probarTodoAntesDePensar(ruta) {
       if (url.pathname.startsWith("/api/")) return r.fulfill({ status: 401, contentType: "application/json", body: "{}" });
       return r.continue();
     });
-    await contexto.addInitScript(() => localStorage.setItem("gufa:vista", "todo"));
     const page = await contexto.newPage();
     await page.goto(base + ruta, { waitUntil: "load" });
-    await page.locator("#clase[data-vista=todo]").waitFor({ state: "attached", timeout: 5000 });
-    const orden = await page.evaluate(() => [...document.querySelectorAll(".gufa-pantalla")].map((p) => ({ id: p.id, tipo: p.id === "decision" ? "decision" : p.dataset.tipo })));
-    const previa = orden.findIndex((p) => p.tipo === "pregunta_previa");
-    if (previa === -1) return console.log(`ok ${ruta}: sin pregunta previa, todo junto se ve entero`);
-    const despues = orden.slice(previa + 1).filter((p) => p.tipo !== "decision");
-    const cuerpo = (id) => page.locator(`#${id} .gufa-paso-cuerpo`);
-    assert.ok(await cuerpo(orden[previa].id).isVisible(), "la pregunta previa no se ve");
-    for (const p of despues) {
-      assert.ok(await cuerpo(p.id).isHidden(), `con la previa sin responder, ${p.id} se ve entero`);
-      assert.ok(await page.locator(`#${p.id} .gufa-paso-titulo`).isVisible(), `${p.id} no muestra su título`);
+    await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+    const textos = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${ruta.startsWith("/en/") ? "en" : "es"}.json`), "utf8"));
+    // Todos los pasos, enteros, con la previa sin responder.
+    for (const p of await page.locator(".gufa-paso").all()) {
+      assert.ok(await p.isVisible(), `${await p.getAttribute("id")} no se ve`);
+      assert.ok(await p.locator(".gufa-paso-cuerpo").first().isVisible(), `${await p.getAttribute("id")} no se ve entero`);
     }
-    await page.emulateMedia({ media: "print" });
-    for (const p of despues) assert.ok(await cuerpo(p.id).isVisible(), `al imprimir, ${p.id} no se ve`);
-    assert.ok(await page.locator(".gufa-espera").first().isHidden(), "al imprimir se ve el aviso de lo que falta");
-    await page.emulateMedia({ media: "screen" });
-    // El aviso lleva a lo que falta, y atrás y adelante llevan la pantalla hasta el paso.
-    const enVista = (id) => page.evaluate((id) => { const r = document.querySelector(`#${id}`).getBoundingClientRect(); return r.top >= -2 && r.top < innerHeight; }, id);
-    const ultimo = despues.at(-1).id;
-    // El aviso dice el tipo del paso que falta: «Falta: Pregunta previa.».
-    const textosAviso = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${ruta.startsWith("/en/") ? "en" : "es"}.json`), "utf8"));
-    const tipoPrevia = await page.locator(`#${orden[previa].id}`).getAttribute("data-tipo-nombre");
-    assert.equal(await page.locator(`#${ultimo} .gufa-espera`).textContent(), textosAviso.recorrido.esperaPaso.replace(/<[^>]+>/g, "").replace("{paso}", tipoPrevia), "con la previa sin responder, el aviso no dice «Falta: Pregunta previa»");
-    await page.locator(`#${ultimo} .gufa-espera a`).click();
-    await page.waitForFunction((id) => location.hash === `#${id}`, orden[previa].id);
-    for (let i = 0; i < 20 && !(await enVista(orden[previa].id)); i++) await page.waitForTimeout(100);
-    assert.ok(await enVista(orden[previa].id), "el enlace del aviso no lleva a la pregunta previa");
-    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-    await page.goBack();
-    await page.goForward();
-    await page.waitForFunction((id) => document.activeElement === document.querySelector(`#${id} h2`), orden[previa].id, { timeout: 5000 });
-    assert.ok(await enVista(orden[previa].id), "con adelante, la pantalla no llega al paso");
-    // Responde la previa: se abre hasta la decisión, si hay; al elegir, el resto.
-    await page.locator(`#${orden[previa].id} textarea.gufa-texto`).fill("Una respuesta de prueba, antes de leer nada todavía.");
-    await page.locator(`#${orden[previa].id} [data-accion=entregar]`).click();
-    const k = orden.findIndex((p) => p.tipo === "decision");
-    const siguiente = orden.find((p, i) => i > previa && p.tipo !== "decision" && (k === -1 || i < k));
-    if (siguiente) await cuerpo(siguiente.id).waitFor({ state: "visible", timeout: 5000 });
-    if (k !== -1) {
-      const tras = orden.slice(k + 1)[0];
-      // La decisión se abre con el repaso hecho, que va antes. Mientras falte, el aviso de lo que viene después de la
-      // decisión dice qué falta y enlaza a eso, no a la decisión cerrada.
-      for (const p of orden.slice(previa + 1, k)) {
-        const aviso = page.locator(`#${tras.id} .gufa-espera`);
-        // El tipo del paso («Repaso»), no su título.
-        const nombre = await page.locator(`#${p.id}`).evaluate((el) => el.dataset.tipoNombre);
-        const textos = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${ruta.startsWith("/en/") ? "en" : "es"}.json`), "utf8"));
-        assert.equal(await aviso.textContent(), textos.recorrido.esperaPaso.replace(/<[^>]+>/g, "").replace("{paso}", nombre), `con ${p.id} sin hacer, el aviso no dice qué falta`);
-        assert.equal(await aviso.locator("a").getAttribute("href"), `#${p.id}`, `con ${p.id} sin hacer, el aviso no enlaza a ${p.id}`);
-        assert.ok(await page.locator("#decision input[name=decision]").first().isDisabled(), `con ${p.id} sin hacer, la decisión se puede elegir`);
-        await assertTexto(page.locator("#decision .gufa-decision-elegida"), /\S/, "aviso de la decisión cerrada");
-        if (p.tipo === "autoevaluacion") await responderChequeo(page, page.locator(`#${p.id}`));
-        else await page.locator(`#${p.id} [data-accion=completar]`).click();
-        await page.locator(`#${p.id}.completo`).waitFor({ state: "attached", timeout: 5000 });
-      }
-      assert.ok(await cuerpo(tras.id).isHidden(), "sin decidir, lo que viene después de la decisión se ve entero");
-      await page.locator("#decision input[name=decision]").first().check();
-      await cuerpo(tras.id).waitFor({ state: "visible", timeout: 5000 });
+    // No revelación: devoluciones ocultas, soluciones ocultas con su botón de intento, alternativa del video plegada.
+    assert.equal(await page.locator(".gufa-devolucion:not([hidden])").count(), 0, "hay devoluciones visibles antes de responder");
+    const soluciones = page.locator(".gufa-solucion[data-solucion]");
+    for (const s of await soluciones.all()) {
+      assert.ok(await s.isHidden(), "la solución se ve antes de anotar el intento");
+      const paso = s.locator("xpath=ancestor::*[contains(@class,'gufa-paso')][1]");
+      const boton = paso.locator("[data-accion=intento]");
+      assert.ok(await boton.isVisible(), "el botón «Ya anoté mi intento» no está");
+      await boton.click();
+      await s.waitFor({ state: "visible", timeout: 5000 });
+      assert.ok(!(await boton.isVisible()), "con el intento anotado, el botón sigue");
+      // Persiste: recargar no la vuelve a cerrar.
+      await page.reload({ waitUntil: "load" });
+      await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
+      await s.waitFor({ state: "visible", timeout: 5000 });
     }
-    console.log(`ok ${ruta}: todo junto espera la previa${k !== -1 ? " y la decisión" : ""}`);
+    const alternativas = page.locator("details.gufa-video-alternativa");
+    for (const d of await alternativas.all()) assert.ok(!(await d.evaluate((x) => x.open)), "la alternativa del video está abierta antes de tocarla");
+    // La consigna de los chequeos, arriba del primero.
+    if (await page.locator(".gufa-autoev-nota").count()) assert.match(await page.locator(".gufa-autoev-nota").first().textContent(), new RegExp(textos.autoev.consigna.slice(0, 20)), "la consigna del chequeo no está");
+    console.log(`ok ${ruta}: lectura seguida, soluciones esperan el intento y las devoluciones, responder`);
   } catch (e) {
-    fallas.push(`${ruta} todo junto`);
-    console.error(`FALLA ${ruta} todo junto: ${e.message}`);
+    fallas.push(`${ruta} lectura seguida`);
+    console.error(`FALLA ${ruta} lectura seguida: ${e.message}`);
   } finally {
     await contexto.close();
   }
 }
 
 /**
- * Una decisión salteada cuya pregunta ya se respondió en el chequeo queda cerrada y cuenta como hecha: «Ver todo junto»
- * no esconde lo que sigue (antes la clase quedaba trabada, con el paso actual escondido).
+ * Una decisión salteada cuya pregunta ya se respondió en el chequeo queda cerrada y cuenta como hecha: los pasos que
+ * siguen se ven enteros (la clase no queda trabada) y la decisión no se puede volver a tocar.
  */
 async function probarDecisionCerradaEnTodo(ruta) {
   const contexto = await navegador.newContext();
@@ -778,15 +722,12 @@ async function probarDecisionCerradaEnTodo(ruta) {
         completos: pasos.slice(0, hasta + 1), fechas: {}, entregas: {},
         autoev: { [d.dataset.pregunta]: { respuesta: q.dataset.correcta, correcta: true } },
       }));
-      localStorage.setItem("gufa:vista", "todo");
     });
     await page.reload({ waitUntil: "load" });
-    await page.locator("#clase[data-vista=todo]").waitFor({ state: "attached", timeout: 5000 });
+    await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
     assert.ok(await page.locator("#decision input[name=decision]").first().isDisabled(), "la decisión no quedó cerrada");
-    assert.equal(await page.locator("[data-espera]").count(), 0, "con la decisión cerrada, «Ver todo junto» sigue escondiendo pasos");
-    const actual = page.locator(".gufa-paso.actual .gufa-paso-cuerpo");
-    if (await actual.count()) assert.ok(await actual.isVisible(), "el paso actual quedó escondido");
-    console.log(`ok ${ruta}: decisión cerrada en el chequeo, todo junto no traba la clase`);
+    for (const p of await page.locator(".gufa-paso").all()) assert.ok(await p.isVisible(), `${await p.getAttribute("id")} quedó escondido`);
+    console.log(`ok ${ruta}: decisión cerrada en el chequeo, la clase no se traba`);
   } catch (e) {
     fallas.push(`${ruta} decisión cerrada`);
     console.error(`FALLA ${ruta} decisión cerrada: ${e.message}`);
@@ -796,8 +737,8 @@ async function probarDecisionCerradaEnTodo(ruta) {
 }
 
 /**
- * En celu (390 px), «Seguir: <paso>» se lee entero: sin puntos suspensivos ni texto cortado, y el botón entra en la
- * pantalla (si hace falta, en dos líneas).
+ * En celu (390 px), la clase entra prolija: nada se corre de costado y la cabecera lleva la marca, Explorar, Mi avance
+ * e idioma, con el título y el comienzo de la clase a la vista.
  */
 async function probarSeguirEnCelu(ruta) {
   const contexto = await navegador.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -810,30 +751,14 @@ async function probarSeguirEnCelu(ruta) {
     });
     const page = await contexto.newPage();
     await page.goto(base + ruta, { waitUntil: "load" });
-    // La previa y el repaso hechos y la decisión tomada: desde la decisión, Seguir nombra el paso que viene.
-    await page.evaluate(() => {
-      const c = document.querySelector("#clase");
-      const d = document.querySelector("#decision");
-      const pantallas = [...document.querySelectorAll(".gufa-pantalla")];
-      const antes = pantallas.slice(0, pantallas.indexOf(d)).map((p) => p.dataset.paso);
-      localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({ completos: antes, fechas: {}, entregas: {}, autoev: { [d.dataset.decision]: { respuesta: "0", correcta: null } } }));
-    });
-    await page.goto(base + ruta + "#decision", { waitUntil: "load" });
     await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
-    const seguir = page.locator("#paso-seguir");
-    if (await seguir.isHidden()) return console.log(`ok ${ruta} en celu: la decisión va al final, sin Seguir`);
-    const medida = await page.evaluate(() => {
-      const b = document.querySelector("#paso-seguir").getBoundingClientRect();
-      const t = document.querySelector("#paso-seguir-texto");
-      return { cabe: t.scrollWidth <= t.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1, puntos: getComputedStyle(t).textOverflow, izquierda: b.left, derecha: b.right, ancho: innerWidth, texto: t.textContent };
-    });
-    assert.ok(medida.cabe, `en celu, «${medida.texto}» no entra en el botón`);
-    assert.notEqual(medida.puntos, "ellipsis", "en celu, Seguir corta su texto con puntos suspensivos");
-    assert.ok(medida.izquierda >= 0 && medida.derecha <= medida.ancho, "en celu, Seguir se sale de la pantalla");
-    console.log(`ok ${ruta} en celu: «${medida.texto}» se lee entero`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "en celu, la clase se corre de costado");
+    for (const sel of [".encabezado .marca", ".encabezado .explorar", ".encabezado .sesion", ".encabezado .idioma", ".cabecera h1"]) assert.ok(await page.locator(sel).first().isVisible(), `en celu no se ve ${sel}`);
+    assert.ok(await page.locator(".cabecera h1").evaluate((h) => h.getBoundingClientRect().bottom <= innerHeight), "en celu, el título no entra en la primera pantalla");
+    console.log(`ok ${ruta} en celu: cabecera completa y nada se sale`);
   } catch (e) {
-    fallas.push(`${ruta} Seguir en celu`);
-    console.error(`FALLA ${ruta} Seguir en celu: ${e.message}`);
+    fallas.push(`${ruta} clase en celu`);
+    console.error(`FALLA ${ruta} clase en celu: ${e.message}`);
   } finally {
     await contexto.close();
   }
@@ -845,12 +770,12 @@ async function probarSinJs(ruta) {
   try {
     const page = await contexto.newPage();
     await page.goto(base + ruta, { waitUntil: "load" });
-    const total = await page.locator(".gufa-pantalla").count();
+    const total = await page.locator(".gufa-paso").count();
     assert.ok(total > 1);
-    for (const p of await page.locator(".gufa-pantalla").all()) assert.ok(await p.isVisible(), `sin JS, ${await p.getAttribute("id")} no se ve`);
+    for (const p of await page.locator(".gufa-paso").all()) assert.ok(await p.isVisible(), `sin JS, ${await p.getAttribute("id")} no se ve`);
     assert.ok(await page.locator(".gufa-paso .gufa-paso-cuerpo").first().isVisible(), "sin JS, el contenido del paso no se ve");
     assert.ok(await page.locator("nav#contenidos li[data-clase] a[aria-current=page]").isVisible(), "sin JS, la barra de contenidos no se ve");
-    console.log(`ok ${ruta} sin JS: ${total} pantallas seguidas`);
+    console.log(`ok ${ruta} sin JS: ${total} pasos seguidos`);
   } catch (e) {
     fallas.push(`${ruta} sin JS`);
     console.error(`FALLA ${ruta} sin JS: ${e.message}`);
@@ -1091,26 +1016,16 @@ async function probarContenidos(page) {
   const actual = nav.locator("li[data-clase] > a[aria-current=page]");
   assert.equal(await actual.count(), 1, "una sola clase actual");
   assert.equal(new URL(await actual.evaluate((a) => a.href)).pathname, new URL(page.url()).pathname, "la actual es esta clase");
-  const pantallas = await page.locator(".gufa-pantalla").evaluateAll((ps) => ps.map((p) => p.id));
-  const pasos = await nav.locator(".gufa-contenidos-pasos a").evaluateAll((as) => as.map((a) => a.hash.slice(1)));
-  assert.deepEqual(pasos, pantallas, "los pasos de la barra son las pantallas de la clase, en orden");
+  const clases = await nav.locator("li[data-clase] a").evaluateAll((as) => as.map((a) => new URL(a.href).pathname));
+  assert.ok(clases.length > 0 && clases.every((c) => c.startsWith(new URL(page.url()).pathname.replace(/[^/]+\/$/, ""))), "la barra lista las clases de este tramo");
 
-  // Un paso desde la barra: completar el primero y volver a él con su enlace.
+  // Un paso de la clase se completa; la barra no cambia (los pasos no viven en ella), la clase sigue sin estar hecha.
   await page.locator(".gufa-paso.actual").first().waitFor();
   const primero = await page.locator(".gufa-paso.actual").getAttribute("id");
   assert.ok(await completarActual(page), "no se pudo completar el primer paso");
   await page.waitForFunction((id) => document.getElementById(id).classList.contains("completo"), primero);
-  await page.waitForFunction((id) => document.querySelector(`#contenidos a[href="#${id}"]`).parentElement.classList.contains("completo"), primero);
-  await nav.locator(`a[href="#${primero}"]`).click();
-  await page.waitForFunction((id) => location.hash === `#${id}` && !document.getElementById(id).hidden, primero);
-  await page.waitForFunction((id) => document.querySelector(`#contenidos a[href="#${id}"]`).getAttribute("aria-current") === "step", primero);
-  // Un paso bloqueado no se distingue solo por el color: lleva un candado y lo dice para el lector de pantalla.
-  const bloqueado = nav.locator(".gufa-contenidos-pasos li.bloqueado").first();
-  if (await bloqueado.count()) {
-    assert.match((await bloqueado.locator(".sr-only").textContent()) ?? "", /bloquead|locked/, "el paso bloqueado no se anuncia");
-    const candado = await bloqueado.locator(".n").evaluate((n) => getComputedStyle(n, "::before").maskImage || getComputedStyle(n, "::before").webkitMaskImage);
-    assert.match(candado, /^url\(/, "el paso bloqueado no tiene su candado");
-  }
+  const claseActual = await page.locator("#clase").evaluate((el) => el.dataset.clase);
+  assert.ok(!(await page.locator(`#contenidos li[data-clase="${claseActual}"]`).evaluate((li) => li.classList.contains("hecha"))), "con un paso hecho, la clase no está hecha");
 
   // Esconder y que lo recuerde.
   await cerrar.click();
@@ -1150,9 +1065,8 @@ async function probarContenidos(page) {
   assert.equal(page.url(), antes, "tocar el fondo activó lo de atrás");
   assert.equal(await abrir.evaluate((b) => document.activeElement === b), true, "tocar el fondo deja el foco en el botón");
   await abrir.click();
-  await nav.locator(".gufa-contenidos-pasos a").first().click();
-  assert.ok(!(await nav.isVisible()), "elegir un paso lo cierra");
-  assert.ok(!(await page.locator("main").evaluate((m) => m.inert)));
+  await Promise.all([page.waitForLoadState("load"), nav.locator("li[data-clase].actual a").click()]);
+  assert.ok(!(await page.locator(".gufa-contenidos").isVisible()), "elegir un enlace lo cierra");
 
   // La clase hecha, con todos sus pasos completos en este navegador.
   const { ambito, clase, n } = await page.locator("#clase").evaluate((el) => ({ ambito: el.dataset.carrera, clase: el.dataset.clase, n: el.querySelectorAll(".gufa-paso").length }));
@@ -1164,7 +1078,7 @@ async function probarContenidos(page) {
   assert.ok(!(await nav.isVisible()), "al imprimir no sale");
   await page.emulateMedia({ media: "screen" });
   assert.deepEqual(alApi, [], `sin llave, pedidos a la API: ${alApi.join(", ")}`);
-  return `barra de contenidos: ${pasos.length} pasos`;
+  return `barra de contenidos: ${clases.length} clases`;
 }
 
 /**
@@ -2825,31 +2739,19 @@ async function probarJsonEnScript() {
  * - En una lectura (una clase, un desafío, una cápsula, Cómo funciona), la columna va centrada en la caja, el texto queda
  *   adentro de la columna, Anterior / Siguiente ocupa lo mismo que la columna y, en una cápsula, el mazo de tarjetas y
  *   el hilo quedan centrados.
- * - Ninguna página se corre de costado (nada más ancho que la pantalla). La clase se mira con todos los pasos a la vista
- *   («Ver todo junto»), así entran la barra de la lectura y lo demás que no está en el primer paso.
+ * - Ninguna página se corre de costado (nada más ancho que la pantalla). La clase se lee seguida: todos los pasos a la
+ *   vista desde el principio.
  */
 async function probarAnchoUnico(rutas) {
   const contexto = await navegador.newContext();
   try {
     const page = await contexto.newPage();
-    await contexto.addInitScript(() => localStorage.setItem("gufa:vista", "todo"));
     await contexto.route("**/*", (r) => (new URL(r.request().url()).origin !== base ? r.fulfill({ status: 204, body: "" }) : new URL(r.request().url()).pathname.startsWith("/api/") ? r.fulfill({ status: 401, contentType: "application/json", body: "{}" }) : r.continue()));
     for (const ancho of [320, 352, 390, 1100, 1440, 1920]) {
       await page.setViewportSize({ width: ancho, height: 900 });
       let primera = null;
       for (const ruta of rutas) {
         await page.goto(base + ruta, { waitUntil: "load" });
-        // En una clase, con la pregunta previa y la decisión hechas, para que se vea la barra de la lectura (sale hasta el margen).
-        const hechos = await page.evaluate(() => {
-          const c = document.querySelector(".gufa-clase[data-clase]");
-          const barra = c?.querySelector(".gufa-lectura-barra");
-          if (!barra || barra.checkVisibility()) return false;
-          const previas = [...c.querySelectorAll('.gufa-paso[data-tipo="pregunta_previa"]')].map((p) => p.dataset.paso);
-          const decision = c.querySelector("#decision")?.dataset.decision;
-          localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({ completos: previas, fechas: {}, entregas: {}, autoev: decision ? { [decision]: { respuesta: "nose", correcta: null } } : {} }));
-          return true;
-        });
-        if (hechos) await page.reload({ waitUntil: "load" });
         const m = await page.evaluate(() => {
           const caja = (el) => {
             const b = el.getBoundingClientRect();
@@ -2887,13 +2789,10 @@ async function probarAnchoUnico(rutas) {
             mazo: mazo && bordes(mazo),
             // En la unidad de un atajo, el índice va al costado cuando entra: ahí arrancan en el logo sus enlaces, no el texto.
             riel: riel && bordes(riel).der <= bordes(texto).izq ? bordes(riel.querySelector(".recorrido-plan")) : null,
-            barra: [...document.querySelectorAll(".gufa-lectura-barra")].filter((e) => e.checkVisibility()).map(bordes),
             desborde: document.documentElement.scrollWidth - innerWidth,
           };
         });
-        assert.ok(!hechos || m.barra.length, `a ${ancho}px, en ${ruta} no se ve la barra de la lectura`);
         assert.ok(m.desborde <= 0, `a ${ancho}px, ${ruta} se corre ${m.desborde}px de costado`);
-        for (const barra of m.barra) assert.ok(barra.izq >= 0 && barra.der <= ancho, `a ${ancho}px, en ${ruta} la barra de la lectura (de ${barra.izq} a ${barra.der}px) se sale de la pantalla`);
         assert.deepEqual(m.contenedor, m.encabezado, `a ${ancho}px, en ${ruta} el contenedor no está alineado con el encabezado`);
         assert.deepEqual(m.pie, m.encabezado, `a ${ancho}px, en ${ruta} el pie no está alineado con el encabezado`);
         primera ??= { ruta, ...m };
@@ -2915,7 +2814,7 @@ async function probarAnchoUnico(rutas) {
         }
       }
     }
-    console.log(`ok un solo ancho (${rutas.length} páginas, de 320 a 1920 px: el logo, el encabezado, el contenedor y el pie alineados; el texto, la columna y la barra de lectura, Anterior / Siguiente y el mazo de una cápsula en su lugar; nada se corre de costado)`);
+    console.log(`ok un solo ancho (${rutas.length} páginas, de 320 a 1920 px: el logo, el encabezado, el contenedor y el pie alineados; el texto, la columna, Anterior / Siguiente y el mazo de una cápsula en su lugar; nada se corre de costado)`);
   } catch (e) {
     fallas.push("un solo ancho");
     console.error(`FALLA un solo ancho: ${e.message}`);
@@ -3191,56 +3090,20 @@ async function probarAvisoGuardar(ruta) {
     await page.goto(base + ruta, { waitUntil: "load" });
     await page.locator(".gufa-paso.actual").first().waitFor();
     const { clave, pasos } = await page.locator("#clase").evaluate((el) => ({ clave: `gufa:${el.dataset.carrera}:${el.dataset.clase}`, pasos: [...el.querySelectorAll(".gufa-paso")].map((p) => p.dataset.paso) }));
-    // La pregunta del alias aparece al empezar la clase, sin contestar.
-    await page.locator("[data-pregunta-alias]").waitFor({ state: "visible" });
-    const arriba = page.locator("#aviso-guardar-pasos");
-    const abajo = page.locator("#aviso-guardar-fin");
-    assert.equal(await page.locator("[data-aviso-guardar]").count(), 2, "una clase tiene dos avisos para guardar: entre los pasos y al final");
-    assert.ok((await arriba.isHidden()) && (await abajo.isHidden()), "hay aviso antes de aprender nada");
+    // En la clase no viven ni la pregunta del alias ni el aviso para guardar: el flujo de lectura es solo la clase.
+    assert.equal(await page.locator("[data-pregunta-alias]").count(), 0, "la pregunta del alias sigue en la clase");
+    assert.equal(await page.locator("[data-aviso-guardar]").count(), 0, "el aviso para guardar sigue en la clase");
 
-    // La pregunta previa no es un logro (ni la decisión antes de leer): la pregunta del alias sigue y no hay aviso.
+    // Los logros sí cuentan como antes: el primer paso completo después de la previa, y la clase terminada.
     assert.equal(await page.locator(".gufa-paso.actual").getAttribute("data-tipo"), "pregunta_previa", "la clase no empieza con la pregunta previa");
     await completarActual(page);
     await page.waitForFunction(() => document.querySelectorAll(".gufa-paso.completo").length >= 1);
-    if ((await page.locator("#decision").isVisible()) && (await page.locator("#paso-seguir").isHidden())) {
-      await page.locator("#decision input[name=decision]").first().check();
-      await page.locator("#paso-seguir").waitFor();
-    }
-    assert.deepEqual((await avisos()).logros ?? [], [], "la pregunta previa o la decisión contaron como logro");
-    assert.ok(await page.locator("[data-pregunta-alias]").isVisible(), "la pregunta del alias se fue con la pregunta previa");
-    assert.ok((await arriba.isHidden()) && (await abajo.isHidden()), "hay aviso después de la pregunta previa");
-
-    // El primer paso completo de verdad es un logro. En la pausa hasta la pantalla siguiente aparece el aviso, arriba de
-    // los pasos.
+    assert.deepEqual((await avisos()).logros ?? [], [], "la pregunta previa contó como logro");
     await completarActual(page);
     await page.waitForFunction(() => document.querySelectorAll(".gufa-paso.completo").length >= 2);
     assert.deepEqual((await avisos()).logros, [`empezada:${clave}`], "el primer paso completo después de la pregunta previa no contó como logro");
-    // Si el paso se queda a la vista (para leer la devolución o la solución), Seguir lleva a la pantalla siguiente.
-    if ((await arriba.isHidden()) && (await page.locator("#paso-seguir").isVisible())) await page.locator("#paso-seguir").click();
-    await arriba.waitFor({ state: "visible" });
-    assert.ok(await abajo.isHidden(), "hay dos avisos a la vista");
-    assert.ok(await page.locator("[data-pregunta-alias]").isHidden(), "la pregunta del alias sin contestar sigue después del primer logro");
-    const voz = page.locator('[data-aviso-voz="aviso-guardar-pasos"]');
-    assert.equal(await voz.getAttribute("role"), "status");
-    await assertTexto(voz, prefijo ? /only in this browser/ : /solo en este navegador/);
-    assert.ok(!(await arriba.evaluate((el) => el.contains(document.activeElement))), "el aviso se llevó el foco");
-    const [caja, paso] = await Promise.all([arriba.boundingBox(), page.locator(".gufa-pantalla:not([hidden])").boundingBox()]);
-    assert.ok(caja.y + caja.height <= paso.y, "el aviso no va arriba de la pantalla que sigue");
-    await assertTexto(arriba, prefijo ? /only in this browser.*get it back.*keep the link.*Save my progress.*Not now/s : /solo en este navegador.*recuperarlo.*guardás el link.*Guardar mi avance.*Ahora no/s);
-    assert.ok(!/reclam|claim|cuenta|account/i.test(await arriba.textContent()), "el aviso habla de cuentas");
-    assert.equal(await arriba.evaluate((el) => getComputedStyle(el).position), "static", "el aviso flota sobre el contenido");
-    // Esc, con el foco en el aviso, lo descarta; el foco sigue en la página.
-    await arriba.locator("a.btn").focus();
-    await page.keyboard.press("Escape");
-    assert.ok(await arriba.isHidden(), "Esc no descartó el aviso");
-    assert.equal((await avisos()).descartado, 1);
-    assert.ok(await conFoco(), "al descartar con Esc, el foco quedó en la nada");
-    assert.equal(await voz.textContent(), "");
-    // La pregunta del alias no vuelve (es para el principio).
-    await page.reload({ waitUntil: "load" });
-    assert.ok(await page.locator("[data-pregunta-alias]").isHidden(), "la pregunta del alias vuelve después del primer logro");
 
-    // Terminar la clase en esta visita: todos los pasos menos el último hechos, y el último con su botón.
+    // Terminar la clase en esta visita: todos los pasos menos el último hechos, y el último con su acción.
     await page.evaluate(([clave, completos]) => {
       const e = JSON.parse(localStorage.getItem(clave) ?? "{}");
       localStorage.setItem(clave, JSON.stringify({ ...e, completos, fechas: Object.fromEntries(completos.map((p) => [p, new Date().toISOString()])) }));
@@ -3248,35 +3111,21 @@ async function probarAvisoGuardar(ruta) {
     }, [clave, pasos.slice(0, -1)]);
     await page.reload({ waitUntil: "load" });
     await page.locator(".gufa-paso.actual").first().waitFor({ state: "attached" });
-    assert.ok((await arriba.isHidden()) && (await abajo.isHidden()), "el aviso aparece con la clase sin terminar y sin logros");
-    // El último paso ya está abierto: se va directo, por su dirección.
-    await page.evaluate((id) => (location.hash = id), `paso-${pasos.at(-1)}`);
-    await page.locator(`#paso-${pasos.at(-1)}:not([hidden])`).waitFor();
     const sabe = await completarActual(page);
     if (sabe) {
       await page.locator("#fin").waitFor({ state: "visible" });
-      await abajo.waitFor({ state: "visible" });
-      assert.ok(await arriba.isHidden(), "hay dos avisos a la vista");
       assert.ok((await avisos()).logros.includes(`clase:${clave}`));
-      const [fin, cajaFin] = await Promise.all([page.locator("#fin").boundingBox(), abajo.boundingBox()]);
-      assert.ok(cajaFin.y >= fin.y + fin.height, "el aviso no va debajo de «Terminaste la clase»");
-      assert.equal(await abajo.locator("a.btn").getAttribute("href"), `${prefijo}/mi-avance/#guardar`);
     } else {
-      // Un último paso que esta prueba no sabe completar: se da por hecho.
       await page.evaluate(([clave, completos]) => localStorage.setItem(clave, JSON.stringify({ ...JSON.parse(localStorage.getItem(clave)), completos })), [clave, pasos]);
     }
-    // Al abrir la clase ya terminada, el aviso de abajo no aparece (correría la página); el de arriba, decidido antes de
-    // pintar, sí (ya hay un logro).
-    await anotarSaltos(page);
+    // Al abrir la clase ya terminada, no aparece nada nuevo (en una clase no hay avisos; en Mi avance sí).
     await page.reload({ waitUntil: "load" });
     await page.locator("#fin").waitFor({ state: "visible" });
-    await page.waitForTimeout(200);
-    assert.ok(await abajo.isHidden(), "al abrir una clase terminada, el aviso aparece abajo");
-    assert.ok(await arriba.isVisible(), "al abrir una clase con un logro, el aviso de arriba no está");
     assert.ok((await avisos()).logros.includes(`clase:${clave}`));
-    assert.deepEqual((await page.evaluate(() => window.__saltos)).filter((x) => /aviso/.test(x)), [], "el aviso corre la clase terminada al abrirla");
+    assert.equal(await page.locator("[data-aviso-guardar]").count(), 0, "el aviso sigue fuera de la clase");
 
     // En las otras páginas, arriba, desde antes de pintar: sin correr la página, en compu y en celu, claro y oscuro.
+    await anotarSaltos(page);
     for (const [ancho, alto, tema] of [[1280, 800, "light"], [390, 844, "dark"]]) {
       await page.setViewportSize({ width: ancho, height: alto });
       await page.evaluate((t) => localStorage.setItem("gufa-tema", t), tema);
@@ -3333,7 +3182,7 @@ async function probarAvisoGuardar(ruta) {
 
     const reales = errores.filter((e) => !/status of (404|503)/.test(e));
     assert.deepEqual(reales, [], "errores en la consola");
-    console.log(`ok ${ruta} aviso para guardar (no antes del logro, entre pasos sin robar el foco, Esc, al terminar la clase, no al abrirla terminada, arriba sin salto, «Ahora no» hasta 3 logros más, con llave no)`);
+    console.log(`ok ${ruta} aviso para guardar (fuera de la clase, logros igual, en las otras páginas como antes)`);
   } catch (e) {
     fallas.push(`${ruta} aviso`);
     console.error(`FALLA ${ruta} aviso: ${e.message}`);
@@ -3343,19 +3192,26 @@ async function probarAvisoGuardar(ruta) {
   }
 }
 
-/** El pie: contentinfo, los repos de caminos.json y el selector de tema, que se recuerda como el del encabezado. */
+/** El pie: contentinfo, el selector de tema (que se recuerda) y, según la página, el listado de repos (portada) o el
+ * único enlace contextual a GitHub («Ver o proponer mejora de esta página», el archivo o carpeta real). */
 async function probarPie(page) {
   const pie = page.getByRole("contentinfo");
   assert.equal(await pie.count(), 1, "la página no tiene un solo contentinfo");
-  const repos = plan?.repos ?? reposDelBuild();
-  for (const { repo } of repos) assert.equal(await pie.locator(`a[href="https://github.com/${repo}"]`).count(), 1, `el pie no enlaza ${repo}`);
+  const portada = /^\/(?:en\/)?$/.test(new URL(page.url()).pathname);
+  if (portada) {
+    const repos = plan?.repos ?? reposDelBuild();
+    for (const { repo } of repos) assert.equal(await pie.locator(`a[href="https://github.com/${repo}"]`).count(), 1, `el pie no enlaza ${repo}`);
+  } else {
+    assert.equal(await pie.locator("a.mejora").count(), 1, "el pie interior no tiene el enlace contextual a GitHub");
+    assert.match(await pie.locator("a.mejora").getAttribute("href"), /^https:\/\/github\.com\//);
+  }
   const tema = pie.locator("select[data-tema]");
   const otro = (await page.evaluate(() => document.documentElement.dataset.theme)) === "dark" ? "light" : "dark";
   await tema.selectOption(otro);
   await page.reload({ waitUntil: "load" });
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), otro, "el tema elegido en el pie no quedó guardado");
   assert.equal(await tema.inputValue(), otro, "el selector del pie no muestra el tema guardado");
-  return `pie con ${repos.length} repos y tema ${otro}`;
+  return portada ? "pie de portada con los repos y tema" : "pie sobrio con mejora y tema";
 }
 
 /** El proyecto en la página de un tramo con evaluación (docs/evaluacion.md): la lista para validarlo y la consigna para copiar. */
@@ -4534,7 +4390,7 @@ async function probarFormatoEnLinea(page) {
       opciones: opciones.map((x) => ({ texto: x.textContent.trim(), codigo: x.querySelectorAll("code").length, sueltas: x.querySelectorAll("b, a, button, img").length })),
       pista: document.querySelector(".gufa-pista p").innerHTML,
       inyectado: "inyectado" in window,
-      titulos: document.querySelectorAll(".gufa-paso-titulo code, .gufa-indice-pasos code, #contenidos code").length,
+      titulos: document.querySelectorAll(".gufa-paso-titulo code, .gufa-indice-clase code, #contenidos code").length,
     };
   });
   assert.deepEqual(r.invertidas, [], "se ven comillas invertidas");
@@ -4693,16 +4549,16 @@ async function probarAmpliar(page, mostrar) {
 async function probarDecision(page) {
   const caja = page.locator("#decision");
   // Va después de la pregunta previa y del repaso, antes de la apertura o de la primera lectura.
-  const orden = await page.evaluate(() => [...document.querySelectorAll(".gufa-pantalla")].map((p) => (p.id === "decision" ? "decision" : p.dataset.tipo)));
+  const orden = await page.evaluate(() => [...document.querySelectorAll(".gufa-pasos-todo > section")].map((p) => (p.id === "decision" ? "decision" : p.dataset.tipo)));
   const k = orden.indexOf("decision");
   assert.ok(orden.slice(0, k).every((t) => t === "pregunta_previa" || t === "autoevaluacion"), `la decisión no va después de la previa y el repaso: ${orden.join(", ")}`);
   assert.ok(k === orden.length - 1 || !["pregunta_previa", "autoevaluacion"].includes(orden[k + 1]), `la decisión no va antes de la apertura o la lectura: ${orden.join(", ")}`);
-  // Es una pantalla, con su dirección (la usa Mi avance). Se abre con la previa y el repaso hechos.
+  // Es una sección de la clase, con su dirección (la usa Mi avance).
   await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
   await page.evaluate(() => {
     const c = document.querySelector("#clase");
-    const pantallas = [...document.querySelectorAll(".gufa-pantalla")];
-    const antes = pantallas.slice(0, pantallas.indexOf(document.querySelector("#decision"))).map((p) => p.dataset.paso);
+    const secciones = [...document.querySelectorAll(".gufa-pasos-todo > section")];
+    const antes = secciones.slice(0, secciones.indexOf(document.querySelector("#decision"))).map((p) => p.dataset.paso);
     localStorage.setItem(`gufa:${c.dataset.carrera}:${c.dataset.clase}`, JSON.stringify({ completos: antes, fechas: {}, entregas: {}, autoev: {} }));
   });
   await page.reload({ waitUntil: "load" });
@@ -5285,15 +5141,16 @@ async function probarPantallaBaja(ruta) {
 
 /**
  * Con el dedo, a 320, 390 y 430 px: los enlaces del índice del curso, el nombre del curso en la línea fija y el del sitio en
- * el pie miden 44 px o más, sin pisar a otro, y tocar a 1 px de cada borde abre el suyo y no el de al lado. La línea fija no
- * crece, el foco se ve entero, sin tapar el texto del enlace ni el de al lado o de abajo, y la página no se corre de costado.
+ * el pie (la marca en la portada del curso; el enlace contextual a GitHub en las páginas interiores) miden 44 px o más,
+ * sin pisar a otro, y tocar a 1 px de cada borde abre el suyo y no el de al lado. La línea fija no crece, el foco se ve
+ * entero, sin tapar el texto del enlace ni el de al lado o de abajo, y la página no se corre de costado.
  * En un atajo, los suyos: el título en el plan y «Plan».
  */
 async function probarCapsulasTactil(ruta) {
   const curso = ruta.replace(/[^/]+\/$/, "");
   const [indice, barra] = ruta.includes("/atajos/") ? ["a.fila-titulo[href]", ".recorrido-plan"] : [".cap-unidad-lista a", ".cap-hilo-curso"];
   for (const ancho of [320, 390, 430])
-    for (const [pagina, selector] of [[curso, indice], [ruta, barra], [ruta, ".gufa-pie .nombre a"]]) {
+    for (const [pagina, selector] of [[curso, indice], [ruta, barra], [curso, ".gufa-pie .mejora"], [ruta, ".gufa-pie .mejora"]]) {
       const cuando = `${pagina} «${selector}» a ${ancho} px`;
       const contexto = await navegador.newContext({ viewport: { width: ancho, height: 664 }, hasTouch: true, isMobile: true });
       const page = await contexto.newPage();
@@ -5419,17 +5276,14 @@ async function probarCapsulasSinJs(ruta) {
 }
 
 /**
- * El orden y Seguir alrededor de la decisión: previa → repaso → decisión → lo demás. Mientras falte la previa o el repaso,
- * la decisión está cerrada (ni Seguir ni su dirección llevan ahí), así Seguir nunca lleva a una pantalla que vuelve
- * atrás. Desde la decisión, Seguir dice «Seguir: <título del paso siguiente>» y lleva a ese paso. Desde una lectura o un
- * recurso, Seguir lo da por hecho: el contador y la barra suben, el tiempo que queda baja y queda así al recargar, sin
- * en el navegador. Un doble toque en Seguir cuenta un solo paso.
+ * El orden alrededor de la decisión: previa → repaso → decisión → lo demás. La decisión se elige cuando se quiere (es
+ * «antes de leer»: elegir no exige haber hecho la previa) y se guarda sin nota; el paso que sigue es el primero sin
+ * hacer. Las lecturas y los recursos se dan por hechos al llegar a ellos: el contador, la barra y el tiempo que queda se
+ * actualizan al momento y quedan al recargar.
  */
 async function probarSeguirDesdeDecision(page) {
   const idioma = new URL(page.url()).pathname.startsWith("/en/") ? "en" : "es";
   const textos = JSON.parse(readFileSync(join(raizRepo, `site/src/textos/${idioma}.json`), "utf8"));
-  const visible = () => page.locator(".gufa-pantalla:not([hidden])").getAttribute("id");
-  const seguir = page.locator("#paso-seguir");
   const cifras = () =>
     page.evaluate(() => ({
       hechos: Number(document.querySelector("#progreso-hechos").textContent.match(/\d+/)[0]),
@@ -5439,47 +5293,37 @@ async function probarSeguirDesdeDecision(page) {
       barra: document.querySelectorAll(".gufa-progreso-barra span.hecho").length,
     }));
   await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
-  const { antes, despues, tituloDespues, tipoDespues } = await page.evaluate(() => {
-    const pantallas = [...document.querySelectorAll(".gufa-pantalla")];
-    const k = pantallas.findIndex((p) => p.id === "decision");
-    const sig = pantallas[k + 1];
-    return { antes: pantallas.slice(0, k).map((p) => p.id), despues: sig?.id ?? null, tituloDespues: sig?.dataset.titulo || sig?.dataset.tipoNombre, tipoDespues: sig?.dataset.tipo };
+  const { antes, despues, tipoDespues } = await page.evaluate(() => {
+    const secciones = [...document.querySelectorAll(".gufa-pasos-todo > section")];
+    const k = secciones.findIndex((p) => p.id === "decision");
+    const sig = secciones[k + 1];
+    return { antes: secciones.slice(0, k).map((p) => p.id), despues: sig?.id ?? null, tipoDespues: sig?.dataset.tipo };
   });
   assert.ok(antes.length > 0, "la decisión no tiene una pregunta previa antes");
+  const actual = () => page.evaluate(() => document.querySelector(".gufa-paso.actual")?.dataset.paso);
 
-  // Con la previa sin hacer: Seguir no se ofrece (no hay adónde avanzar), y la decisión no se abre por su dirección ni por el índice.
-  assert.equal(await visible(), antes[0], "la clase no arranca en la pregunta previa");
-  assert.ok(await seguir.isHidden(), `con la previa sin hacer, Seguir se ofrece: «${await seguir.textContent()}»`);
-  assert.ok(await page.locator("#paso-falta").isVisible(), "con la previa sin hacer, no dice que falta terminarla");
-  assert.equal(await page.locator(".gufa-indice-decision a").getAttribute("aria-disabled"), "true", "en el índice, la decisión se abre antes de la previa");
-  await page.evaluate(() => (location.hash = "decision"));
-  await page.waitForFunction(() => location.hash !== "#decision", null, { timeout: 5000 });
-  assert.equal(await visible(), antes[0], "la decisión se abrió por su dirección antes de la previa");
+  // Con la previa sin hacer, la decisión ya se puede elegir (es antes de leer) y se guarda sin nota.
+  assert.equal(await actual(), antes[0].replace(/^paso-/, ""), "la clase no arranca en la pregunta previa");
+  const nose0 = page.locator('#decision input[name=decision][value="nose"]');
+  await nose0.check();
+  await page.waitForFunction(() => { const d = document.querySelector("#decision"); const k = `gufa:${document.querySelector("#clase").dataset.carrera}:${document.querySelector("#clase").dataset.clase}`; return JSON.parse(localStorage.getItem(k)).autoev[d.dataset.decision]?.respuesta === "nose"; }, null, { timeout: 5000 });
+  assert.equal(await actual(), antes[0].replace(/^paso-/, ""), "elegir la decisión no marca pasos");
+  // Se puede cambiar mientras no se respondió el chequeo.
+  await page.locator("#decision input[name=decision]").first().check();
 
-  // Previa y repaso hechos, con su botón: recién ahí aparece la decisión, y el contador cuenta cada uno.
+  // Previa y repaso hechos, cada uno con su acción: el contador cuenta cada uno.
   for (let i = 0; i < antes.length; i++) {
     const id = antes[i];
-    assert.equal(await visible(), id, `el paso ${id} no se ve en su turno`);
-    assert.ok(await seguir.isHidden(), `con ${id} sin hacer, Seguir se ofrece: «${await seguir.textContent()}»`);
     assert.ok(await completarActual(page), `no sé completar ${id}`);
     await page.locator(`#${id}.completo`).waitFor({ state: "attached", timeout: 5000 });
     assert.equal((await cifras()).hechos, i + 1, `el contador no subió al hacer ${id}`);
-    // Un chequeo se queda en su devolución: Seguir lleva a lo que viene.
-    if ((await visible()) === id) await seguir.click();
   }
-  await page.locator("#decision:not([hidden])").waitFor({ timeout: 5000 });
-  assert.ok(await page.locator("#decision input[name=decision]").first().isEnabled(), "con la previa y el repaso hechos, la decisión sigue cerrada");
+  assert.ok(await page.locator("#decision input[name=decision]").first().isEnabled(), "con la previa y el repaso hechos, la decisión no se puede tocar");
 
-  // Desde la decisión: Anterior vuelve al último paso de antes y Seguir dice adónde avanza, sin rótulos de pasos de antes.
-  assert.equal(await page.locator("#paso-anterior").getAttribute("href"), `#${antes.at(-1)}`);
-  // Sin elegir, Seguir no aparece (como en cualquier paso con algo para contestar) y dice qué falta. «Todavía no sé»
-  // cuenta como elección: se guarda así, sin nota, y abre Seguir.
-  assert.ok(await seguir.isHidden(), "en la decisión sin elegir, Seguir se ofrece");
-  assert.equal(await page.locator("#paso-falta").textContent(), textos.recorrido.faltaDecision, "en la decisión sin elegir, no dice que falta elegir");
+  // «Todavía no sé» cuenta como elección: se guarda así, sin nota.
   const nose = page.locator('#decision input[name=decision][value="nose"]');
   assert.equal((await nose.locator("xpath=..").textContent()).trim(), textos.decision.noSe);
   await nose.check();
-  await seguir.waitFor({ timeout: 5000 });
   const guardada = await page.evaluate(() => {
     const c = document.querySelector("#clase");
     const d = document.querySelector("#decision");
@@ -5489,42 +5333,20 @@ async function probarSeguirDesdeDecision(page) {
   // La devolución invita a arriesgar ahora: si alguna parece más probable, elegirla (equivocarse antes de leer también ayuda).
   const n = await page.locator("#decision").evaluate((d) => Number(document.querySelector(`.gufa-paso[data-paso="${d.dataset.paso}"]`).dataset.i) + 1);
   assert.equal(await page.locator("#decision .gufa-decision-elegida").textContent(), textos.decision.elegisteNoSe.replace("{n}", n), "al elegir «Todavía no sé», la devolución no invita a arriesgar");
-  if (despues) {
-    const esperado = `${textos.recorrido.seguirA.replace("{paso}", tituloDespues)} →`;
-    assert.equal((await seguir.textContent()).trim().replace(/\s+/g, " "), esperado, "Seguir desde la decisión no nombra el paso siguiente");
-    assert.equal(await seguir.getAttribute("href"), `#${despues}`, "Seguir desde la decisión no lleva al paso siguiente");
-    assert.ok(!(await seguir.textContent()).includes(textos.tipo.pregunta_previa), "Seguir desde la decisión nombra la pregunta previa");
-    await seguir.click();
-    await page.locator(`#${despues}:not([hidden])`).waitFor({ timeout: 5000 });
-  }
 
-  // Seguir en una lectura o un recurso lo da por hecho, al momento y después de recargar.
+  // Llegar a una lectura o un recurso lo da por hecho, al momento y después de recargar.
   if (despues && (tipoDespues === "lectura" || tipoDespues === "recurso")) {
     const antesDe = await cifras();
-    assert.ok(await seguir.isVisible(), `en ${tipoDespues}, Seguir no se ofrece`);
-    await seguir.click();
+    await page.locator(`#${despues}`).evaluate((el) => el.scrollIntoView({ block: "center" }));
     await page.locator(`#${despues}.completo`).waitFor({ state: "attached", timeout: 5000 });
     const ahora = await cifras();
-    assert.equal(ahora.hechos, antesDe.hechos + 1, "Seguir en una lectura no subió el contador");
-    assert.equal(ahora.barra, antesDe.barra + 1, "Seguir en una lectura no avanzó la barra");
+    assert.equal(ahora.hechos, antesDe.hechos + 1, "llegar a una lectura no subió el contador");
+    assert.equal(ahora.barra, antesDe.barra + 1, "llegar a una lectura no avanzó la barra");
     const min = Number(await page.locator(`#${despues}`).getAttribute("data-min"));
-    assert.equal(ahora.minutos, antesDe.minutos - min, "Seguir en una lectura no bajó el tiempo que queda");
+    assert.equal(ahora.minutos, antesDe.minutos - min, "llegar a una lectura no bajó el tiempo que queda");
     await page.reload({ waitUntil: "load" });
     await page.locator("#clase[data-listo]").waitFor({ state: "attached", timeout: 5000 });
     assert.deepEqual(await cifras(), ahora, "al recargar, el progreso no quedó");
-
-    // Un doble toque en Seguir, en la lectura siguiente: un solo paso más.
-    const otra = await page.evaluate(() => {
-      const a = document.querySelector(".gufa-paso.actual");
-      return a && (a.dataset.tipo === "lectura" || a.dataset.tipo === "recurso") ? a.id : null;
-    });
-    if (otra) {
-      await irAlActual(page);
-      await seguir.dblclick();
-      await page.locator(`#${otra}.completo`).waitFor({ state: "attached", timeout: 5000 });
-      await page.waitForTimeout(300);
-      assert.equal((await cifras()).hechos, ahora.hechos + 1, "Seguir con doble toque no contó un solo paso");
-    }
   }
 
   // En el chequeo donde vuelve la pregunta, «Todavía no sé» se compara como «no sabías»; Mi avance también lo dice.
@@ -5554,7 +5376,7 @@ async function probarSeguirDesdeDecision(page) {
   const dice = textos.avance.decisiones.noSabiaBien.replace("{despues}", () => textoCorrecta).split("\0").map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\$[^$]+\\$");
   assert.match(await tarjeta.locator(".tarjeta-texto").textContent(), new RegExp(`^${dice}$`), "Mi avance no dice «no sabías»");
   assert.equal(await tarjeta.locator(".num.ok").count(), 1, "respondida bien después, Mi avance no la marca bien");
-  return `orden ${antes.length} paso(s) → decisión → ${despues}, Seguir aparece al elegir y nombra lo que viene`;
+  return `orden ${antes.length} paso(s) → decisión → ${despues}, la decisión se elige antes de leer y las lecturas se completan al llegar`;
 }
 
 async function assertTexto(locator, re, como = "texto") {

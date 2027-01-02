@@ -29,7 +29,7 @@
 /* Los botones de las páginas de estudio: el primario de Taller (el mismo que .gufa-boton en taller.css). */
 .gufa-clase button, .gufa-form button, #canjear button, #con-sesion button {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; margin-top: .9rem; padding: 0 1.25rem;
-  border: 2px solid var(--acento); border-radius: .55rem; background: var(--acento); color: var(--sobre-acento);
+  border: 2px solid var(--btn-fondo); border-radius: .55rem; background: var(--btn-fondo); color: var(--btn-texto);
   font: inherit; font-weight: 800; line-height: 1.2; cursor: pointer; text-decoration: none;
 }
 .gufa-clase button:hover, .gufa-form button:hover { filter: brightness(.93); }
@@ -45,16 +45,15 @@
 .gufa-decision-opciones { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1rem 0 0; padding: 0; border: 0; min-width: 0; }
 .gufa-decision-opciones label {
   display: inline-flex; align-items: center; gap: .55rem; min-height: 2.9rem; padding: .45rem .95rem;
-  border-radius: .55rem; background: #fff; color: #162b61; color-scheme: light; font-weight: 650; line-height: 1.3; cursor: pointer;
+  border-radius: .55rem; background: var(--fondo); color: var(--tinta); font-weight: 650; line-height: 1.3; cursor: pointer;
 }
-.gufa-decision-opciones label:has(:checked) { outline: 3px solid #162b61; outline-offset: 0; }
+.gufa-decision-opciones label:has(:checked) { outline: 3px solid var(--tinta); outline-offset: 0; }
 .gufa-decision-opciones label:has(:disabled) { cursor: default; }
-.gufa-decision-opciones input { flex: none; margin: 0; accent-color: #2349ce; }
-/* La tarjeta es clara en los dos temas: el código también. */
-.gufa-decision code { background: rgb(22 43 97 / .1); }
+.gufa-decision-opciones input { flex: none; margin: 0; accent-color: var(--acento); }
+.gufa-decision code { background: color-mix(in srgb, var(--tinta) 10%, transparent); }
 :is(.gufa-decision-opciones, .gufa-opciones) label > span { min-width: 0; overflow-wrap: anywhere; }
 /* «Todavía no sé»: vale como elección, pero se ve como lo que es, no como una respuesta más. */
-.gufa-decision-opciones .gufa-decision-nose { background: transparent; box-shadow: inset 0 0 0 2px #162b61; font-weight: 600; }
+.gufa-decision-opciones .gufa-decision-nose { background: transparent; box-shadow: inset 0 0 0 2px var(--tinta); font-weight: 600; }
 .gufa-decision-elegida { margin: .85rem 0 0; font-weight: 650; }
 .gufa-decision-elegida:empty { display: none; }
 .gufa-decision-arte { flex: none; width: 9rem; height: auto; }
@@ -66,20 +65,18 @@
 }
 .gufa-antes { margin: .4rem 0 0; font-weight: 600; color: var(--tinta); }
 
-/* --- Objetivos y bibliografía, arriba de los pasos: plegables de Taller */
-.gufa-objetivos, .gufa-bibliografia { margin: 0; border-top: 1px solid var(--linea); }
-.gufa-bibliografia { border-bottom: 1px solid var(--linea); }
-.gufa-objetivos > summary, .gufa-bibliografia > summary {
+/* --- Objetivos, plegables de Taller (la bibliografía de la clase ya no lo es: va abierta, al cierre). */
+.gufa-objetivos { margin: 0; border-top: 1px solid var(--linea); }
+.gufa-objetivos > summary {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; padding: .85rem 0; cursor: pointer; list-style: none;
   font-weight: 750; color: var(--acento);
 }
-.gufa-objetivos > summary::-webkit-details-marker, .gufa-bibliografia > summary::-webkit-details-marker { display: none; }
-.gufa-objetivos > summary::before, .gufa-bibliografia > summary::before { content: "+"; width: 1rem; text-align: center; font-weight: 800; }
-.gufa-objetivos[open] > summary::before, .gufa-bibliografia[open] > summary::before { content: "−"; }
+.gufa-objetivos > summary::-webkit-details-marker { display: none; }
+.gufa-objetivos > summary::before { content: "+"; width: 1rem; text-align: center; font-weight: 800; }
+.gufa-objetivos[open] > summary::before { content: "−"; }
 .gufa-objetivos ul { margin: 0 0 1rem; padding-inline-start: 2.1rem; }
 .gufa-objetivos li + li { margin-top: .25rem; }
-.gufa-bibliografia > summary .gufa-nota { font-weight: 400; }
-.gufa-biblio-grupo { margin: 0 0 1rem 1.75rem; }
+.gufa-biblio-grupo { margin: 0 0 1rem; }
 .gufa-biblio-titulo { margin: 0 0 .35rem; font-size: var(--t-xs); font-weight: 800; color: var(--suave); text-transform: uppercase; letter-spacing: .1em; }
 .gufa-obras { list-style: none; padding: 0; margin: 0; }
 .gufa-obra {
@@ -91,7 +88,7 @@
 .gufa-obra .gufa-etiqueta { margin-inline-start: .4rem; }
 .gufa-obra-para { font-size: var(--t-sm); line-height: 1.5; color: var(--suave); }
 
-/* --- Resumen del recorrido: pasos hechos, la barra, elegir otro paso y ver todo junto. Compacto: la clase empieza enseguida. */
+/* --- Resumen del recorrido: pasos hechos y la barra. Compacto: la clase empieza enseguida. */
 .gufa-clase .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; border: 0;
@@ -105,32 +102,31 @@
 .gufa-progreso-barra span { flex-basis: 0; min-width: 4px; border-radius: 999px; background: var(--linea); }
 .gufa-progreso-barra span.hecho { background: var(--acento); }
 .gufa-progreso-barra span.actual { background: var(--sol); box-shadow: inset 0 0 0 1.5px var(--tinta); }
-.gufa-progreso-acciones { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0 1rem; }
-.gufa-indice-pasos { flex: 1 1 16rem; }
-.gufa-indice-pasos > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 750; color: var(--acento); }
-.gufa-indice-pasos ol { list-style: none; margin: .1rem 0 .6rem; padding: 0; }
-.gufa-indice-pasos a { display: flex; gap: .6rem; align-items: baseline; min-height: 2.75rem; padding: .55rem .5rem; border-radius: .45rem; color: var(--tinta); text-decoration: none; line-height: 1.35; }
-.gufa-indice-pasos a:hover { background: var(--fondo); }
-.gufa-indice-pasos a[aria-current] { background: var(--fondo); font-weight: 800; }
-.gufa-indice-pasos li.bloqueado a { color: var(--suave); cursor: default; }
-.gufa-indice-pasos li.bloqueado a:hover { background: none; }
-.gufa-indice-num { flex: none; min-width: 1.75rem; font-weight: 800; color: var(--acento); font-variant-numeric: tabular-nums; }
-.gufa-indice-pasos li.completo .gufa-indice-num { color: var(--ok); }
-.gufa-indice-pasos li.bloqueado .gufa-indice-num { color: var(--suave); }
-.gufa-indice-decision .gufa-indice-num { color: var(--sobre-sol); }
-.gufa-indice-estado { margin: 0; white-space: nowrap; }
-.gufa-clase button.gufa-ver-todo { margin: 0; min-height: 2.75rem; padding: 0 .9rem; border-width: 2px; background: transparent; color: var(--acento); font-weight: 750; }
-.gufa-clase button.gufa-ver-todo[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
 
-/* --- Ficha de un recurso: la licencia en su propia línea; el tramo a mirar, pegado al para qué. */
-.gufa-recurso .gufa-licencia { display: block; }
-.gufa-recurso .gufa-tramo { display: block; margin-top: .25rem; font-weight: 700; }
+/* --- El único control de audio de la clase, arriba de todo. */
+.gufa-clase-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .9rem; margin-top: 1rem; }
+.gufa-clase-acciones .gufa-nota { margin: 0; }
+.gufa-clase .gufa-clase-acciones #escuchar {
+  margin: 0; min-height: 2.75rem; padding: 0 1rem;
+  background: var(--fondo); color: var(--acento); border: 2px solid var(--borde-control); font-weight: 750;
+}
+.gufa-clase .gufa-clase-acciones #escuchar:hover { border-color: var(--acento); filter: none; }
+.gufa-clase .gufa-clase-acciones #escuchar[aria-pressed="true"] { background: var(--btn-fondo); border-color: var(--btn-fondo); color: var(--btn-texto); }
+/* La barra mínima, mientras reproduce: «Detener» queda accesible aunque la página siga lejos abajo. */
+.gufa-barra-audio {
+  position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: .8rem; padding: .35rem .5rem .35rem 1rem; border-radius: 999px;
+  background: var(--panel); border: 1px solid var(--linea); box-shadow: 0 4px 18px rgb(var(--sombra) / .35);
+  font-size: var(--t-sm); color: var(--suave);
+}
+.gufa-barra-audio button {
+  margin: 0; min-height: 2.25rem; padding: 0 .9rem; font-size: var(--t-sm);
+  background: var(--btn-fondo); border: 2px solid var(--btn-fondo); color: var(--btn-texto);
+}
 
-/* --- Las pantallas de la clase: con JS, una por vez (un paso o la decisión antes de leer); sin JS, con «Ver todo junto» o
-   al imprimir, todas seguidas. Mientras arranca el script no se ve ninguna (ver el script en línea de la página). */
-.gufa-clase[data-vista="cargando"] .gufa-pantalla { display: none; }
-.gufa-pantallas { margin-top: 1.75rem; }
-.gufa-clase:not([data-vista="paso"]) .gufa-pantalla + .gufa-pantalla { margin-top: 3rem; }
+/* --- Los pasos de la clase, seguidos: cada uno con su encabezado, sin pantallas ni bloqueos. */
+.gufa-pasos-todo { margin-top: 1.75rem; }
+.gufa-pasos-todo > * + * { margin-top: 2.75rem; }
 .gufa-paso { margin: 0; }
 .gufa-paso-cabecera {
   display: grid; grid-template-columns: 1fr auto; gap: .35rem 1rem; align-items: end;
@@ -138,8 +134,7 @@
 }
 .gufa-paso-k { grid-column: 1 / -1; margin: 0; font-size: var(--t-xs); font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--acento); }
 .gufa-paso-titulo { margin: 0; font-size: var(--t-xl); line-height: 1.25; letter-spacing: -.02em; color: var(--tinta); overflow-wrap: anywhere; }
-.gufa-pantalla h2:focus { outline: none; }
-.gufa-pantalla h2:focus-visible { outline: 3px solid var(--acento); outline-offset: 4px; border-radius: .25rem; }
+.gufa-paso-titulo:focus { outline: none; }
 .gufa-paso-tipo { display: block; margin-bottom: .2rem; font-size: var(--t-sm); font-weight: 700; letter-spacing: 0; color: var(--suave); }
 .gufa-paso-lado { display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-items: center; gap: .25rem .6rem; margin: 0; }
 .gufa-paso-min { font-size: var(--t-sm); color: var(--suave); white-space: nowrap; }
@@ -148,46 +143,66 @@
 .gufa-paso.completo .gufa-paso-estado { color: var(--ok); }
 .gufa-paso.completo .gufa-paso-estado::before { content: "✓ "; }
 .gufa-paso.actual .gufa-paso-estado { padding: .1rem .6rem; border-radius: 999px; background: var(--acento); color: var(--sobre-acento); font-weight: 800; }
-.gufa-paso.bloqueado .gufa-paso-estado { padding: .1rem .6rem; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--linea); color: var(--suave); }
 .gufa-paso-cuerpo { padding: 0; }
 .gufa-consigna { font-size: var(--t-lg); line-height: 1.5; font-weight: 600; }
+.gufa-autoev-nota { font-weight: 650; color: var(--tinta); }
 
-/* En «Ver todo junto», lo que viene después de la pregunta previa o de la decisión sin hacer: solo el título y un aviso
-   con un enlace a lo que falta (lib/clase.ts pone data-espera y .gufa-espera). Solo en pantalla: al imprimir se ve todo. */
-.gufa-espera { display: none; }
-@media screen {
-  .gufa-clase[data-vista="todo"] .gufa-paso[data-espera] > :not(.gufa-paso-cabecera, .gufa-espera),
-  .gufa-clase[data-vista="todo"] .gufa-decision[data-espera] :is(.gufa-decision-enunciado, .gufa-decision-ayuda, .gufa-decision-opciones, .gufa-decision-elegida) { display: none; }
-  .gufa-clase[data-vista="todo"] [data-espera] .gufa-espera { display: block; margin: .5rem 0 0; font-size: var(--t-sm); color: var(--suave); }
-  .gufa-clase[data-vista="todo"] .gufa-decision[data-espera] .gufa-espera { color: var(--sobre-sol); }
-  .gufa-clase[data-vista="todo"] .gufa-decision[data-espera] .gufa-espera a { color: inherit; }
+/* --- La lectura con el índice lateral: aprovecha el ancho en escritorio ancho, siempre con medida cómoda. */
+.gufa-con-indice { display: block; }
+.gufa-indice-clase { display: none; }
+@media (min-width: 90rem) {
+  .gufa-con-indice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    gap: 0 3rem;
+    align-items: start;
+  }
+  .gufa-indice-clase {
+    display: block;
+    position: sticky;
+    top: 2rem;
+    margin-top: 1.75rem;
+    font-size: var(--t-sm);
+    border-inline-start: 2px solid var(--linea);
+    padding-inline-start: 1.1rem;
+  }
+  .gufa-indice-clase h2 { margin: 0 0 .6rem; font-size: var(--t-xs); font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--suave); }
+  .gufa-indice-clase ol { list-style: none; margin: 0; padding: 0; }
+  .gufa-indice-clase li + li { margin-top: .1rem; }
+  .gufa-indice-clase a {
+    display: flex; gap: .5rem; align-items: baseline; padding: .3rem 0; color: var(--suave); text-decoration: none;
+    line-height: 1.35; border-inline-start: 2px solid transparent; margin-inline-start: -1.28rem; padding-inline-start: 1.28rem;
+  }
+  .gufa-indice-clase a:hover { color: var(--tinta); }
+  .gufa-indice-clase a[aria-current] { color: var(--acento); font-weight: 700; border-inline-start-color: var(--acento); }
+  .gufa-indice-num { flex: none; min-width: 1.4rem; font-weight: 800; color: var(--acento); font-variant-numeric: tabular-nums; }
+  .gufa-indice-clase a[aria-current] .gufa-indice-num { color: inherit; }
+  .gufa-indice-titulo { min-width: 0; }
 }
 
-/* --- Anterior y Seguir, debajo de la pantalla */
-.gufa-paso-nav {
-  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 2.25rem; padding-top: 1.25rem;
-  border-top: 2px solid var(--linea);
-}
-.gufa-paso-nav .btn { max-width: 100%; }
-#paso-seguir, .gufa-paso-nav .gufa-nota { margin-inline-start: auto; }
-.gufa-paso-nav .gufa-nota { margin-block: 0; }
-/* El destino de Seguir se lee entero: si no entra en una línea, pasa a dos (nunca puntos suspensivos). */
-#paso-seguir-texto { max-width: 26rem; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
-@media (max-width: 47rem) {
-  .gufa-paso-nav { flex-direction: column-reverse; align-items: stretch; }
-  .gufa-paso-nav .btn { justify-content: center; }
-  #paso-seguir, .gufa-paso-nav .gufa-nota { margin-inline-start: 0; }
-  #paso-seguir { text-align: center; }
-  #paso-seguir-texto { max-width: none; }
-}
-
-/* --- Sobre esta clase: los objetivos y la bibliografía, al final */
+/* --- Sobre esta clase, el cierre, las fuentes y el foro, al final de la lectura. */
 .gufa-sobre-clase { margin-top: 3rem; }
 /* «Antes de empezar» en una clase: una línea arriba, antes de la previa (components/SaberAntes.astro). */
 .gufa-saber-antes { margin: 1rem 0 0; font-size: var(--t-sm); color: var(--suave); }
 .gufa-saber-antes strong { color: var(--tinta); }
 .gufa-sobre-titulo { margin: 0 0 .5rem; font-size: var(--t-xs); font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--acento); }
 .gufa-avisar { margin-top: 1rem; }
+/* Las fuentes de la clase cierran la lectura: abiertas (sin acordeón), en Fuentes base y Para profundizar. */
+.gufa-bibliografia { margin-top: 3rem; padding-top: 1.25rem; border-top: 2px solid var(--linea); }
+.gufa-bibliografia > h2 { margin: 0 0 1rem; font-size: var(--t-xl); letter-spacing: -.02em; }
+.gufa-bibliografia > h2 .gufa-nota { font-weight: 400; font-size: var(--t-sm); }
+
+/* --- El intento antes de la solución (práctica y error planteado): la nota y el botón para quien trabaja en papel. */
+.gufa-intento-nota { margin-top: 1rem; }
+.gufa-clase .gufa-intento-boton {
+  background: var(--fondo); color: var(--acento); border-color: var(--borde-control); font-weight: 750;
+}
+
+/* --- La alternativa escrita de un video, plegada: no anticipa el para qué. */
+.gufa-video-alternativa { margin-top: 1rem; border-top: 1px dashed var(--linea); padding-top: .6rem; }
+.gufa-video-alternativa > summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 700; color: var(--acento); }
+.gufa-video-alternativa > summary::-webkit-details-marker { display: none; }
+.gufa-video-alternativa .gufa-md { margin-top: .5rem; font-size: var(--t-sm); }
 
 
 .gufa-md table { font-size: var(--t-sm); }

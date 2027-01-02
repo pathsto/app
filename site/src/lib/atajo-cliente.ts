@@ -28,24 +28,33 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (i
       .map((el) => ({ el, enlace: enlaces.get(el) }));
 
   let actual: HTMLElement | null | undefined;
-  function medir() {
+  let verificacion: ReturnType<typeof setTimeout> | undefined;
+  function medir(forzar = false) {
     const alto = ancho.matches ? 0 : nav!.offsetHeight;
     const lista = paradas().filter(({ el }) => el.getClientRects().length > 0);
     let parada: Parada | undefined;
     for (const p of lista) if (p.el.getBoundingClientRect().top <= alto + 96) parada = p;
-    // Al fondo de la página, lo último puede no llegar arriba: vale el destino elegido si su comienzo se ve y no quedó
-    // atrás de lo que se está leyendo; si no, el final.
+    // Al fondo de la página, lo último puede no llegar arriba: vale el destino elegido (la dirección trae su #sección)
+    // si su comienzo se ve y no quedó atrás de lo que se está leyendo.
     if (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
       const elegida = lista.findIndex(({ el }) => el.id && el.id === location.hash.slice(1));
       const vale = elegida >= 0 && elegida >= (parada ? lista.indexOf(parada) : 0) && lista[elegida].el.getBoundingClientRect().top < innerHeight;
-      parada = vale ? lista[elegida] : lista.at(-1);
+      if (vale) parada = lista[elegida];
     }
-    if (actual === (parada?.el ?? null)) return;
+    // Lo último que empezó a verse manda: si es el final (#cap-fin) o un cierre, que no tienen sección, la lectura quedó
+    // en la última sección empezada. Un resize deja el desplazamiento a menos de una pantalla del fondo (el margen de
+    // arriba no alcanza a ver la última sección): sin esto, el lugar guardado queda una sección atrás.
+    const ultimoEmpezado = lista.filter(({ el }) => el.getBoundingClientRect().top < innerHeight).at(-1);
+    if (ultimoEmpezado && !ultimoEmpezado.enlace) {
+      const anterior = lista.slice(0, lista.indexOf(ultimoEmpezado)).reverse().find((p) => p.enlace);
+      if (anterior && (!parada || lista.indexOf(parada) < lista.indexOf(anterior))) parada = anterior;
+    }
+    if (actual === (parada?.el ?? null) && !forzar) return;
     actual = parada?.el ?? null;
-    marcar(parada);
+    marcar(parada, forzar);
   }
 
-  function marcar(parada?: Parada) {
+  function marcar(parada?: Parada, forzar = false) {
     const enlace = parada?.enlace;
     const parte = enlace?.closest<HTMLElement>("[data-parte]") ?? null;
     for (const a of nav!.querySelectorAll("[data-seccion][aria-current]")) if (a !== enlace) a.removeAttribute("aria-current");
@@ -59,7 +68,16 @@ export function iniciarRecorrido(raiz: HTMLElement, curso: string, noGuardar: (i
     // Primero la sección: si no entra, se corta el nombre de la parte.
     aca.textContent = `${enlace.textContent} · ${parte.querySelector(".recorrido-parte")!.lastElementChild!.firstChild!.textContent}`;
     // Releer una parte ya leída, o solo abrir una optativa, no borra por dónde iba en la que falta.
-    if (!noGuardar(parte.dataset.parte!)) guardarLugar(curso, { id: parte.dataset.parte!, seccion: enlace.dataset.seccion as Seccion });
+    if (!noGuardar(parte.dataset.parte!)) {
+      guardarLugar(curso, { id: parte.dataset.parte!, seccion: enlace.dataset.seccion as Seccion });
+      // Un resize (o una imagen que termina de cargar) puede correr esta medición con el desplazamiento a mitad de
+      // reacomodarse y guardar la sección equivocada: se vuelve a medir, forzado, cuando se asienta, y se corrige.
+      // El re-medir no programa otra verificación: la cadena termina acá.
+      if (!forzar) {
+        clearTimeout(verificacion);
+        verificacion = setTimeout(() => medir(true), 250);
+      }
+    }
     // En el riel, que la actual quede a la vista sin mover la página.
     if (!ancho.matches) return;
     const caja = nav!.getBoundingClientRect();

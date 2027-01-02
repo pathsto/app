@@ -96,7 +96,8 @@
             "ref": { "type": "string", "description": "id de una ficha en recursos.json" },
             "desde": { "$ref": "#/$defs/minuto" },
             "hasta": { "$ref": "#/$defs/minuto" },
-            "para_que": { "type": "string", "minLength": 10 }
+            "para_que": { "type": "string", "minLength": 10 },
+            "transcripcion": { "type": "string", "minLength": 10, "description": "Alternativa escrita del video: se muestra plegada detrás de «Leer la alternativa al video», para no anticipar el para qué." }
           },
           "required": ["ref", "para_que"], "additionalProperties": false
         },

@@ -1,0 +1,258 @@
+{{define "mi-avance"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "mi-avance-4"}}<div data-v-mi-avance class="gufa-avance" data-llevar>
+    <script>
+      (() => {
+        const raiz = document.currentScript.parentElement;
+        let g = null;
+        try {
+          g = localStorage.getItem("gufa-llave");
+        } catch {}
+        raiz.toggleAttribute("data-sin-copia", /"sinCopia":true/.test(g ?? ""));
+        raiz.dataset.llave = g ? "si" : /^#[A-Za-z0-9_-]{22}$/.test(location.hash) ? "link" : "no";
+        const ir = /^#(alias|guardar|recuperar)$/.exec(location.hash);
+        if (ir) {
+          raiz.dataset.ir = ir[1];
+          history.replaceState(history.state, "", location.pathname + location.search);
+        }
+      })();
+    </script>
+    <script type="application/json" data-avance-datos>{{jsonJS .V.datosAvanceJson}}</script>
+    <script>
+      for (const url of JSON.parse(document.currentScript.previousElementSibling.textContent).trozos)
+        document.head.append(Object.assign(document.createElement("link"), { rel: "preload", href: url, as: "fetch", crossOrigin: "" }));
+    </script>
+    <script type="application/json" data-llevar-datos>{{jsonJS .V.JSONStringify}}</script>
+    <p data-v-mi-avance id="avance-donde" class="gufa-avance-donde">{{.Ver .V.avanceDondeCargando}}</p>
+    <script>
+(()=>{const {conLlave,sinLlave}={{ .V.valor}};
+      (() => {
+        let g = null;
+        try {
+          g = JSON.parse(localStorage.getItem("gufa-llave") ?? "null");
+        } catch {}
+        const p = document.getElementById("avance-donde");
+        if (g && typeof g.nombre === "string" && !g.sinCopia) p.textContent = conLlave.replace("{nombre}", g.nombre);
+        else p.innerHTML = sinLlave;
+      })();
+    })();</script>
+    <p data-v-mi-avance id="avance-estado" class="gufa-aviso estado" role="status" tabindex="-1" data-estado-arriba></p>
+    <div data-v-mi-avance class="gufa-aviso desde-link" data-desde-link>
+      <p data-v-mi-avance>{{.Ver .V.llevarRecuperarDesdeLink}}</p>
+      <p data-v-mi-avance><button data-v-mi-avance type="button" class="btn" data-desde-link-si>{{.Ver .V.llevarRecuperarSi}}</button></p>
+      </div>
+    <noscript data-v-mi-avance><p data-v-mi-avance class="gufa-aviso">{{.Ver .V.avanceSinJs}}</p></noscript>
+    <div data-v-mi-avance class="sin-datos" data-sin-datos {{attr "data-texto" .V.dataTexto}} {{attr "data-boton" .V.dataBoton}} {{attr "data-corto" .V.dataCorto}} {{attr "data-arriba" .V.dataArriba}} {{attr "data-buscando" .V.dataBuscando}}></div>
+    {{.Ver .V.datosDecisionesLength}} <section data-v-mi-avance class="gufa-repaso" aria-labelledby="titulo-repaso">
+      <h2 data-v-mi-avance id="titulo-repaso">{{.Ver .V.avanceRepasoTitulo}}</h2>
+      <p data-v-mi-avance class="gufa-repaso-estado" data-repaso-estado role="status">{{.Ver .V.avanceRepasoCargando}}</p>
+      <ul data-v-mi-avance class="gufa-repaso-lista" data-repaso-hoy hidden></ul>
+      <p data-v-mi-avance class="gufa-nota" data-repaso-despues hidden></p>
+      <p data-v-mi-avance class="gufa-nota">{{.Ver .V.avanceRepasoComo}}</p>
+      </section>
+    <section data-v-mi-avance class="gufa-actividad" aria-labelledby="titulo-actividad">
+      <h2 data-v-mi-avance id="titulo-actividad">{{.Ver .V.avanceActividadTitulo}}</h2>
+      <p data-v-mi-avance class="gufa-actividad-lead">{{.Ver .V.avanceActividadLead}}</p>
+      <p data-v-mi-avance class="gufa-actividad-total" data-total>{{.Ver .V.avanceActividadCargando}}</p>
+      <div data-v-mi-avance class="gufa-actividad-marco">
+        <div data-v-mi-avance class="gufa-actividad-caja" data-caja>
+          <div data-v-mi-avance class="gufa-tira" role="grid" {{attr "aria-label" .V.ariaLabel}} aria-describedby="actividad-resumen actividad-teclado" data-tira></div>
+          </div>
+        <div data-v-mi-avance class="gufa-actividad-pie">
+          <p data-v-mi-avance class="gufa-actividad-detalle" data-detalle-dia aria-hidden="true">{{.Ver .V.avanceActividadDetalleAyuda}}</p>
+          <p data-v-mi-avance class="gufa-escala">
+            <span data-v-mi-avance>{{.Ver .V.avanceLeyMenos}}</span>
+            <span data-v-mi-avance class="gufa-escala-tonos" role="img" {{attr "aria-label" .V.ariaLabel22}}>
+              {{.Ver .V.valor23}} </span>
+            <span data-v-mi-avance>{{.Ver .V.avanceLeyMas}}</span>
+            </p>
+          </div>
+        </div>
+      <p data-v-mi-avance id="actividad-resumen" class="gufa-actividad-resumen" data-resumen-dia></p>
+      <p data-v-mi-avance id="actividad-teclado" class="sr-only">{{.Ver .V.avanceActividadTeclado}}</p>
+      </section>
+    <section data-v-mi-avance class="gufa-demostrado" aria-labelledby="titulo-demostrado">
+      <h2 data-v-mi-avance id="titulo-demostrado">{{.Ver .V.avanceDemostradoTitulo}}</h2>
+      <p data-v-mi-avance class="gufa-actividad-lead">{{.Ver .V.avanceDemostradoLead}}</p>
+      <div data-v-mi-avance data-demostrado>
+        <p data-v-mi-avance>{{.Ver .V.avanceCargandoCorto}}</p>
+        </div>
+      </section>
+    <h2 data-v-mi-avance class="gufa-avance-materias">{{.Ver .V.avanceMaterias}}</h2>
+    <p data-v-mi-avance class="gufa-lead">{{.Ver .V.avanceLead}}</p>
+    {{.Ver .V.listaLength}} <section data-v-mi-avance class="gufa-avance-leyenda" aria-labelledby="titulo-leyenda">
+      <h3 data-v-mi-avance id="titulo-leyenda" class="sr-only">{{.Ver .V.avanceReferencias}}</h3>
+      <p data-v-mi-avance class="gufa-escala">
+        <span data-v-mi-avance>{{.Ver .V.avanceLeyMenos33}}</span>
+        <span data-v-mi-avance class="gufa-escala-tonos">
+          {{.Ver .V.valor34}} </span>
+        <span data-v-mi-avance>{{.Ver .V.avanceLeyMas35}}</span>
+        </p>
+      <ul data-v-mi-avance>
+        <li data-v-mi-avance>
+          <span data-v-mi-avance class="gufa-cuadro chico nivel-4 aprobada" aria-hidden="true">{{.Crudo .V.tilde}}</span>
+          <span data-v-mi-avance><strong data-v-mi-avance>{{.Ver .V.avanceEstadoAprobada}}</strong> ({{.Ver .V.avanceLeyAprobadaMarca}}): {{.Ver .V.avanceLeyAprobadaTexto}}</span>
+          </li>
+        <li data-v-mi-avance>
+          <span data-v-mi-avance class="gufa-cuadro chico nivel-0 disponible" aria-hidden="true"></span>
+          <span data-v-mi-avance><strong data-v-mi-avance>{{.Ver .V.avanceEstadoDisponible}}</strong> ({{.Ver .V.avanceLeyDisponibleMarca}}): {{.Ver .V.avanceLeyDisponibleTexto}}</span>
+          </li>
+        <li data-v-mi-avance>
+          <span data-v-mi-avance class="gufa-cuadro chico nivel-0 sin-clases" aria-hidden="true"></span>
+          <span data-v-mi-avance><strong data-v-mi-avance>{{.Ver .V.avanceEstadoSinClases}}</strong> ({{.Ver .V.avanceLeySinClasesMarca}}): {{.Ver .V.avanceLeySinClasesTexto}}</span>
+          </li>
+        <li data-v-mi-avance>
+          <span data-v-mi-avance class="gufa-cuadro chico nivel-0 bloqueada" aria-hidden="true"></span>
+          <span data-v-mi-avance><strong data-v-mi-avance>{{.Ver .V.avanceEstadoBloqueada}}</strong> ({{.Ver .V.avanceLeyBloqueadaMarca}}): {{.Ver .V.avanceLeyBloqueadaTexto}}</span>
+          </li>
+        </ul>
+      <p data-v-mi-avance class="gufa-avance-para-vos">{{.Ver .V.avanceParaVos}}</p>
+      </section>
+    {{.Ver .V.listaMap}}  <div data-v-mi-avance class="llevar-grilla">
+      {{.Ver .V.PreguntaAlias}} <section data-v-mi-avance class="llevar-tarjeta" id="guardar" aria-labelledby="guardar-titulo">
+        <h2 data-v-mi-avance id="guardar-titulo" tabindex="-1"><span data-v-mi-avance data-sin-llave>{{.Ver .V.llevarCrearTitulo}}</span><span data-v-mi-avance data-con-llave>{{.Ver .V.llevarLlaveTitulo}}</span></h2>
+        <p data-v-mi-avance data-sin-llave>{{.Ver .V.llevarCrearIntro}}</p>
+        <p data-v-mi-avance data-con-llave data-llave-nombre></p>
+        <script>
+(()=>{const {plantilla}={{ .V.valor55}};
+          (() => {
+            let g = null;
+            try {
+              g = JSON.parse(localStorage.getItem("gufa-llave") ?? "null");
+            } catch {}
+            if (!g || typeof g.nombre !== "string") return;
+            const nombre = g.nombre.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+            document.querySelector("[data-llave-nombre]").innerHTML = plantilla.replace("{nombre}", nombre);
+          })();
+        })();</script>
+        <p data-v-mi-avance class="gufa-nota" data-con-llave data-ultima></p>
+        <ul data-v-mi-avance class="saber">
+          <li data-v-mi-avance>{{.Ver .V.llevarSaberLink}}</li>
+          <li data-v-mi-avance>{{.Ver .V.llevarSaberVence}}</li>
+          <li data-v-mi-avance>{{.Ver .V.llevarSaberPerder}}</li>
+          <li data-v-mi-avance>{{.Ver .V.llevarSaberArchivo}}</li>
+          </ul>
+        <div data-v-mi-avance class="gufa-aviso" tabindex="-1" data-con-llave data-aviso-sin-copia><p data-v-mi-avance>{{.Ver .V.llevarLlaveSinCopia}}</p><p data-v-mi-avance>{{.Ver .V.llevarLlaveForoAnterior}}</p></div>
+        <div data-v-mi-avance class="turnstile" data-turnstile hidden></div>
+        <p data-v-mi-avance class="botones al-pie">
+          <button data-v-mi-avance type="button" class="btn" data-crear data-sin-llave>{{.Ver .V.llevarCrearBoton}}</button>
+          <button data-v-mi-avance type="button" class="btn" data-renovar data-con-llave>{{.Ver .V.llevarLlaveRenovar}}</button>
+          <button data-v-mi-avance type="button" class="btn" data-mostrar data-con-llave aria-expanded="false" aria-controls="llave-a-la-vista">{{.Ver .V.llevarLlaveMostrar}}</button>
+          <button data-v-mi-avance type="button" class="btn secundario" data-sincronizar data-con-llave>{{.Ver .V.llevarSincroBoton}}</button>
+          <button data-v-mi-avance type="button" class="btn secundario" data-bajar>{{.Ver .V.llevarArchivoBajar}}</button>
+          </p>
+        <div data-v-mi-avance id="llave-a-la-vista" class="llave-a-la-vista" data-a-la-vista hidden>
+          <label data-v-mi-avance class="gufa-label" for="llave-link">{{.Ver .V.llevarLlaveLink}}</label>
+          <input data-v-mi-avance id="llave-link" type="text" readonly data-link>
+          <p data-v-mi-avance class="botones"><button data-v-mi-avance type="button" class="btn secundario" data-copiar>{{.Ver .V.llevarLlaveCopiar}}</button>
+            <span data-v-mi-avance class="gufa-nota" role="status" data-copiado></span></p>
+          <div data-v-mi-avance class="qr" data-qr role="img" {{attr "aria-label" .V.ariaLabel69}}></div>
+          </div>
+        <p data-v-mi-avance class="gufa-aviso estado" role="status" data-estado-guardar></p>
+        <p data-v-mi-avance class="botones" data-con-llave>
+          <button data-v-mi-avance type="button" class="btn secundario gufa-peligro" data-pedir="salir">{{.Ver .V.llevarSalirBoton}}</button>
+          <button data-v-mi-avance type="button" class="btn secundario gufa-peligro" data-pedir="borrar">{{.Ver .V.llevarBorrarBoton}}</button>
+          </p>
+        {{.Ver .V.valor72}} </section>
+      <section data-v-mi-avance class="llevar-tarjeta" id="recuperar" aria-labelledby="recuperar-titulo">
+        <h2 data-v-mi-avance id="recuperar-titulo" tabindex="-1">{{.Ver .V.llevarRecuperarTitulo}}</h2>
+        <p data-v-mi-avance data-sin-llave>{{.Ver .V.llevarRecuperarIntro}}</p>
+        <p data-v-mi-avance data-con-llave>{{.Ver .V.llevarRecuperarIntroConLlave}}</p>
+        <form data-v-mi-avance data-recuperar data-sin-llave>
+          <label data-v-mi-avance class="gufa-label" for="recuperar-link">{{.Ver .V.llevarRecuperarCampo}}</label>
+          <input data-v-mi-avance id="recuperar-link" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" required>
+          <p data-v-mi-avance class="gufa-nota">{{.Ver .V.llevarRecuperarQr}}</p>
+          <p data-v-mi-avance class="botones"><button data-v-mi-avance type="submit" class="btn">{{.Ver .V.llevarRecuperarBoton}}</button></p>
+          </form>
+        <p data-v-mi-avance class="botones al-pie">
+          <label data-v-mi-avance class="btn secundario subir">
+            {{.Ver .V.llevarArchivoSubir}} <input data-v-mi-avance type="file" accept="application/json,.json" data-subir>
+            </label>
+          </p>
+        <p data-v-mi-avance class="gufa-aviso estado" role="status" data-estado-recuperar></p>
+        </section>
+      </div>
+    </div>{{end}}
+
+{{define "mi-avance-14"}}<div data-v-mi-avance class="gufa-aviso" role="alertdialog" {{attr "aria-labelledby" .V.ariaLabelledby}} {{attr "data-confirmar" .V.dataConfirmar}} hidden>
+    <p data-v-mi-avance {{attr "id" .V.id}} data-pregunta></p>
+    <p data-v-mi-avance class="botones">
+      <button data-v-mi-avance type="button" class="btn gufa-peligro" data-si>
+        {{.Ver .V.t}} </button>
+      <button data-v-mi-avance type="button" class="btn secundario" data-no>
+        {{.Ver .V.t4}} </button>
+      </p>
+    </div>{{end}}
+
+{{define "mi-avance-10"}}<section data-v-mi-avance class="gufa-avance-carrera" {{attr "id" .V.id}} {{attr "data-carrera" .V.dataCarrera}} {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <h3 data-v-mi-avance {{attr "id" .V.id3}}>{{.Ver .V.carreraTitulo}}</h3>
+    <p data-v-mi-avance class="gufa-avance-resumen" data-resumen aria-live="polite"></p>
+    {{.Ver .V.carreraMateriasSome}} <p data-v-mi-avance class="gufa-avance-ayuda">{{.Ver .V.avanceAyuda}}</p>
+    {{.Ver .V.MapaPlan}} <div data-v-mi-avance class="gufa-avance-detalle" data-detalle>
+      <div data-v-mi-avance data-detalle-texto aria-hidden="true">{{.Ver .V.avanceDetalleAyuda}}</div>
+      <a data-v-mi-avance data-detalle-ir hidden></a>
+      </div>
+    <details data-v-mi-avance class="gufa-avance-lista">
+      <summary data-v-mi-avance>{{.Ver .V.avanceLista}}</summary>
+      {{.Ver .V.valor}} </details>
+    </section>{{end}}
+
+{{define "mi-avance-12"}}<h4 data-v-mi-avance>{{.Ver .V.inicioPaso}}</h4>
+  <ul data-v-mi-avance>
+    {{.Ver .V.plan}} </ul>{{end}}
+
+{{define "mi-avance-13"}}<li data-v-mi-avance {{attr "data-id" .V.dataId}}>
+    <a data-v-mi-avance {{attr "href" .V.href}}>{{.Ver .V.mTitulo}}</a>
+    <span data-v-mi-avance class="estado" data-estado>
+      {{.Ver .V.avanceCargandoCorto}} </span>
+    </li>{{end}}
+
+{{define "mi-avance-11"}}<p data-v-mi-avance class="gufa-nota" data-ocultas hidden>{{.Ver .V.profundizarAvance}}
+    <a data-v-mi-avance {{attr "href" .V.href}}>{{.Ver .V.profundizarCambiar}}</a></p>{{end}}
+
+{{define "mi-avance-9"}}<span data-v-mi-avance {{attr "class" .V.class}} role="img" {{attr "aria-label" .V.ariaLabel}} {{attr "title" .V.title}}></span>{{end}}
+
+{{define "mi-avance-7"}}<nav data-v-mi-avance {{attr "aria-label" .V.ariaLabel}}>
+    <ul data-v-mi-avance class="gufa-avance-carreras">
+      {{.Ver .V.listaMap}} </ul>
+    </nav>{{end}}
+
+{{define "mi-avance-8"}}<li data-v-mi-avance>
+    <a data-v-mi-avance {{attr "href" .V.href}}>{{.Ver .V.carreraTitulo}}</a>
+    </li>{{end}}
+
+{{define "mi-avance-6"}}<span data-v-mi-avance {{attr "class" .V.class}}></span>{{end}}
+
+{{define "mi-avance-5"}}<section data-v-mi-avance class="seccion gufa-decisiones" aria-labelledby="titulo-decisiones">
+    <h2 data-v-mi-avance id="titulo-decisiones">{{.Ver .V.avanceDecisionesTitulo}}</h2>
+    <p data-v-mi-avance class="lead">{{.Ver .V.avanceDecisionesLead}}</p>
+    <p data-v-mi-avance class="gufa-decisiones-estado" data-decisiones-estado role="status">{{.Ver .V.avanceDecisionesCargando}}</p>
+    <ul data-v-mi-avance class="tarjetas" data-decisiones-lista hidden></ul>
+    <p data-v-mi-avance class="gufa-nota" data-decisiones-mas hidden></p>
+    </section>{{end}}
+
+{{define "mi-avance-3"}}<img data-v-mi-avance class="arte" src="/ilustraciones/bici.svg" alt="" width="460" height="300">{{end}}
+
+{{define "mi-avance-1"}}<p data-v-mi-avance class="bajada" id="avance-seguir-texto">{{.Ver .V.primeraClase}}</p>
+  {{.Ver .V.primeraClase1}}  <script>
+(()=>{const {buscando}={{ .V.valor}};
+      (() => {
+        try {
+          if (!Object.keys(localStorage).some((k) => /^gufa:.*\/\d+$/.test(k))) return;
+        } catch {
+          return;
+        }
+        const p = document.getElementById("avance-seguir-texto");
+        p.dataset.empezar = p.textContent;
+        const span = document.createElement("span");
+        span.textContent = buscando;
+        p.replaceChildren(span);
+        const boton = document.getElementById("avance-seguir");
+        if (boton) boton.style.visibility = "hidden";
+      })();
+    })();</script>{{end}}
+
+{{define "mi-avance-2"}}<div data-v-mi-avance class="acciones">
+    <a data-v-mi-avance class="btn" id="avance-seguir" {{attr "href" .V.href}}>
+      {{.Ver .V.avanceArribaBotonEmpezar}} → </a>
+    </div>{{end}}

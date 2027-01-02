@@ -1,0 +1,32 @@
+{{define "Contenidos"}}<nav class="gufa-contenidos" id="contenidos" {{attr "aria-label" .V.ariaLabel}} {{attr "data-ambito" .V.dataAmbito}} {{attr "data-antes" .V.dataAntes}} {{attr "data-hecha" .V.dataHecha}} {{attr "data-hecho" .V.dataHecho}} {{attr "data-bloqueado" .V.dataBloqueado}}>
+    <div class="gufa-contenidos-cabeza">
+      <a class="gufa-contenidos-materia" {{attr "href" .V.href}}>
+        <span class="gufa-contenidos-volver">← {{.Ver .V.contenidosVolver}}</span>
+        <span class="gufa-contenidos-nombre">{{.Ver .V.cMateriaTitulo}}</span>
+        </a>
+      <button type="button" class="gufa-contenidos-cerrar" aria-controls="contenidos">
+        <span class="solo-compu">{{.Ver .V.contenidosEsconder}}</span><span class="solo-celu">{{.Ver .V.contenidosCerrar}}</span>
+        </button>
+      </div>
+    {{.Ver .V.cClasesLength}} {{.Ver .V.otrosLength}} </nav>{{end}}
+
+{{define "Contenidos-5"}}<p class="gufa-contenidos-rotulo" id="contenidos-otros">{{.Ver .V.rotuloOtros}}</p>
+  <ul class="gufa-contenidos-lista otros" aria-labelledby="contenidos-otros">
+    {{.Ver .V.otrosMap}} </ul>{{end}}
+
+{{define "Contenidos-6"}}<li {{attr "class:list" .V.clases}}>
+    <a {{attr "href" .V.href}} {{attr "aria-current" .V.ariaCurrent}}><span class="n"></span><span>{{.Ver .V.xTitulo}}</span></a>
+    </li>{{end}}
+
+{{define "Contenidos-1"}}<p class="gufa-contenidos-rotulo" id="contenidos-clases">{{.Ver .V.contenidosClases}}</p>
+  <ol class="gufa-contenidos-lista" aria-labelledby="contenidos-clases">
+    {{.Ver .V.cClasesMap}} </ol>{{end}}
+
+{{define "Contenidos-2"}}<li {{attr "data-clase" .V.dataClase}} {{attr "data-pasos" .V.dataPasos}} {{attr "class:list" .V.clases}}>
+    <a {{attr "href" .V.href}} {{attr "aria-current" .V.ariaCurrent}}><span class="n">{{.Ver .V.xNumero}}</span><span>{{.Ver .V.xTitulo}}</span></a>
+    {{.Ver .V.xActual}} </li>{{end}}
+
+{{define "Contenidos-3"}}<ol class="gufa-contenidos-pasos" {{attr "aria-label" .V.ariaLabel}}>
+    {{.Ver .V.pasosMap}} </ol>{{end}}
+
+{{define "Contenidos-4"}}<li><a {{attr "href" .V.href}}><span class="n">{{.Ver .V.pNumero}}</span><span>{{.Crudo .V.enLinea}}</span></a></li>{{end}}

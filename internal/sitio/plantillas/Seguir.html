@@ -1,0 +1,3 @@
+{{define "Seguir"}}<a {{attr "class:list" .V.clases}} {{attr "href" .V.href}} {{attr "data-cierres" .V.dataCierres}} {{attr "data-hecho" .V.dataHecho}}><span class="seguir-k">{{.Ver .V.traductor}}:</span>
+    <span class="seguir-que">{{.Ver .V.que}}</span>
+    <span class="seguir-flecha" aria-hidden="true">{{.Ver .V.hrefStartsWith}}</span></a>{{end}}

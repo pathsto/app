@@ -1,0 +1,31 @@
+{{define "Encabezado"}}<header class="encabezado">
+    <nav class="caja" {{attr "aria-label" .V.ariaLabel}}>
+      <a class="marca" {{attr "href" .V.href}} {{attr "aria-label" .V.ariaLabel2}}>
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M1 31C2 21 25 22 17 18C8 14 4 10 17 6Q20 5 18 7C7 13 31 13 28 21C27 25 16 26 15 31Z"></path><circle cx="25" cy="6" r="5" fill="var(--marca-sol)"></circle></svg>
+        {{.Ver .V.MARCA}} </a>
+      <div class="enlaces">
+        <a class="explorar" {{attr "href" .V.href4}} {{attr "aria-current" .V.ariaCurrent}}>{{.Ver .V.encabezadoExplorar}}</a>
+        <a class="sesion" {{attr "href" .V.href7}} {{attr "aria-current" .V.ariaCurrent8}} data-sesion-enlace {{attr "data-textos" .V.dataTextos}}>
+          <span class="sesion-nombre" data-sesion-nombre>{{.Ver .V.encabezadoAvance}}</span>
+          </a>
+        <script>
+(()=>{const {conAlias}={{ .V.valor}};
+        (() => {
+          let alias = "";
+          try {
+            const a = JSON.parse(localStorage.getItem("gufa:alias") ?? "null");
+            if (a && typeof a.alias === "string") alias = a.alias.replace(/\s+/g, " ").trim().slice(0, 40);
+          } catch {}
+          if (!alias) return;
+          const enlace = document.querySelector("[data-sesion-enlace]");
+          enlace.dataset.alias = "";
+          enlace.querySelector("[data-sesion-nombre]").textContent = alias;
+          enlace.setAttribute("aria-label", conAlias.replace("{alias}", alias));
+        })();
+      })();</script>
+        {{.Ver .V.otrosMap}} </div>
+      </nav>
+    </header>{{end}}
+
+{{define "Encabezado-1"}}<a class="idioma" referrerpolicy="no-referrer" {{attr "href" .V.href}} {{attr "lang" .V.lang}} {{attr "hreflang" .V.hreflang}} {{attr "title" .V.title}} {{attr "aria-label" .V.ariaLabel}}>
+    {{.Ver .V.iToUpperCase}} </a>{{end}}

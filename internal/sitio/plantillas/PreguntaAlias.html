@@ -1,0 +1,65 @@
+{{define "PreguntaAlias"}}{{.Ver .V.modo}}{{end}}
+
+{{define "PreguntaAlias-2"}}<section class="aviso-avance aviso-alias" data-pregunta-alias {{attr "data-textos" .V.dataTextos}} {{attr "aria-label" .V.ariaLabel}} hidden>
+    <form class="aviso-avance-fila" data-alias-form>
+      <div class="aviso-avance-texto">
+        <label class="aviso-avance-titulo" {{attr "for" .V.for}}>
+          {{.Ver .V.avisosAliasPregunta}} <span class="aviso-avance-opcional">{{.Ver .V.avisosAliasOpcional}}</span>
+          </label>
+        <p class="aviso-avance-nota" {{attr "id" .V.id}}>{{.Ver .V.avisosAliasNota}}</p>
+        </div>
+      <div class="aviso-avance-acciones">
+        <input {{attr "id" .V.id7}} type="text" {{attr "maxlength" .V.maxlength}} autocomplete="nickname" {{attr "aria-describedby" .V.ariaDescribedby}} autocapitalize="words" spellcheck="false" enterkeyhint="done" data-alias-campo>
+        <button type="submit" class="btn">{{.Ver .V.avisosAliasGuardar}}</button>
+        <button type="button" class="btn secundario" data-alias-saltear>{{.Ver .V.avisosAliasSaltear}}</button>
+        </div>
+      </form>
+    <div class="aviso-avance-fila" data-alias-listo hidden>
+      <div class="aviso-avance-texto">
+        <p class="aviso-avance-titulo" role="status" tabindex="-1" data-alias-listo-texto></p>
+        <p class="aviso-avance-nota" data-alias-ofrecer>{{.Ver .V.avisosAliasOfrecer}}</p>
+        </div>
+      <div class="aviso-avance-acciones">
+        <a class="btn" {{attr "href" .V.href}} data-alias-crear>{{.Ver .V.avisosAliasCrear}}</a>
+        <button type="button" class="btn secundario" data-alias-cerrar>{{.Ver .V.avisosAliasCerrar}}</button>
+        </div>
+      </div>
+    <script>
+    (() => {
+      const el = document.currentScript.parentElement;
+      try {
+        const alias = localStorage.getItem("gufa:alias");
+        if (alias !== null) return;
+        const avisos = JSON.parse(localStorage.getItem("gufa-avisos") ?? "null");
+        if (avisos && (avisos.alias === "salteado" || (Array.isArray(avisos.logros) && avisos.logros.length > 0))) return;
+        el.hidden = false;
+      } catch {}
+    })();
+  </script>
+    </section>{{end}}
+
+{{define "PreguntaAlias-1"}}<section class="llevar-tarjeta" id="alias" data-editar-alias {{attr "data-textos" .V.dataTextos}} aria-labelledby="alias-titulo" hidden>
+    <h2 id="alias-titulo" tabindex="-1">{{.Ver .V.avisosAliasTitulo}}</h2>
+    <form data-alias-form>
+      <label class="gufa-label" {{attr "for" .V.for}}>
+        {{.Ver .V.avisosAliasCampo}} <span class="opcional">{{.Ver .V.avisosAliasOpcional}}</span>
+        </label>
+      <input {{attr "id" .V.id}} type="text" {{attr "maxlength" .V.maxlength}} autocomplete="nickname" {{attr "aria-describedby" .V.ariaDescribedby}} autocapitalize="words" spellcheck="false" enterkeyhint="done" data-alias-campo>
+      <p class="gufa-nota" {{attr "id" .V.id8}}>{{.Ver .V.avisosAliasNota}}</p>
+      <p class="botones al-pie">
+        <button type="submit" class="btn">{{.Ver .V.avisosAliasGuardar}}</button>
+        <button type="button" class="btn secundario" data-alias-borrar>{{.Ver .V.avisosAliasBorrar}}</button>
+        </p>
+      <p class="gufa-nota" role="status" data-alias-estado></p>
+      </form>
+    <script>
+        (() => {
+          const el = document.currentScript.parentElement;
+          try {
+            const a = JSON.parse(localStorage.getItem("gufa:alias") ?? "null");
+            if (a && typeof a.alias === "string") el.querySelector("[data-alias-campo]").value = a.alias;
+          } catch {}
+          el.hidden = false;
+        })();
+      </script>
+    </section>{{end}}

@@ -1,0 +1,94 @@
+{{define "Comparacion"}}{{.Ver .V.conEstilo}} <div class="comparacion" data-paso="1">
+    <div role="group" {{attr "aria-label" .V.ariaLabel}}>
+      <p class="comp-paso" aria-live="polite" aria-atomic="true">
+        {{.Ver .V.PASOSMap}} </p>
+      <div class="comp-vistas">
+        <div class="comp-vista" data-desde="1" data-hasta="1">
+          {{.Ver .V.datosTextos}} <div class="comp-dice"><span class="comp-k">{{.Ver .V.k}}</span>
+            <span>{{.Crudo .V.lineaSegura}}</span></div>
+          <div class="comp-lados">
+            {{.Ver .V.valor}} </div>
+          </div>
+        <div class="comp-vista" data-desde="2" data-hasta="2" hidden>
+          {{.Ver .V.datosTextos7}} <div class="comp-dice"><span class="comp-k">{{.Ver .V.k8}}</span>
+            <span class="comp-cita">{{.Crudo .V.lineaSegura9}}</span></div>
+          <div class="comp-alterna">{{.Ver .V.resultadosMap}}</div>
+          </div>
+        <div class="comp-vista" data-desde="3" data-hasta="3" hidden>
+          {{.Ver .V.datosTextos11}} <div class="comp-lados">
+            <div class="comp-caja"><span class="comp-k">{{.Ver .V.k12}}</span>
+              <span class="comp-estado">{{.Ver .V.datosEsperadoEstado}}</span>{{.Ver .V.datosEsperadoTexto}}</div>
+            <div class="comp-alterna">{{.Ver .V.resultadosMap15}}</div>
+            </div>
+          <div class="comp-alterna">{{.Ver .V.resultadosMap16}}</div>
+          </div>
+        <div class="comp-vista" data-desde="4" data-hasta="4" hidden>
+          {{.Ver .V.datosTextos17}} <dl class="comp-resumen">
+            <div><dt>{{.Ver .V.k18}}</dt><dd>{{.Crudo .V.lineaSegura19}}</dd></div>
+            <div><dt>{{.Ver .V.k20}}</dt><dd><b>{{.Ver .V.datosEsperadoEstado21}}</b></dd></div>
+            <div><dt>{{.Ver .V.k22}}</dt>{{.Ver .V.resultadosMap23}}</div>
+            </dl>
+          </div>
+        <div class="comp-lugar" data-desde="3" hidden>
+          <fieldset class="comp-control">
+            <legend>{{.Ver .V.resultado}}</legend>
+            {{.Ver .V.resultadosMap25}} </fieldset>
+          </div>
+        <div class="comp-fallo" data-desde="4" hidden>{{.Ver .V.resultadosMap26}}</div>
+        </div>
+      <p class="sr-only" role="status" data-anuncia></p>
+      <div class="comp-botones">
+        <button type="button" class="btn secundario" data-ir="-1" disabled autocomplete="off">{{.Ver .V.anterior}}</button>
+        <button type="button" class="btn" data-ir="1" {{attr "data-volver" .V.dataVolver}}>{{.Ver .V.siguiente}}</button>
+        </div>
+      </div>
+    </div>{{end}}
+
+{{define "Comparacion-16"}}<div {{attr "class:list" .V.clases}} {{attr "data-resultado" .V.dataResultado}} {{attr "hidden" .V.hidden}}>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path {{attr "d" .V.d}}></path></svg>
+    <strong>{{.Ver .V.veredicto}}</strong>{{.Ver .V.rPor_que}} </div>{{end}}
+
+{{define "Comparacion-17"}}<span>{{.Crudo .V.lineaSegura}}</span>{{end}}
+
+{{define "Comparacion-15"}}<label>
+    <input type="radio" {{attr "name" .V.name}} {{attr "value" .V.value}} {{attr "checked" .V.checked}} autocomplete="off" {{attr "data-anuncio" .V.dataAnuncio}}>
+    <span>{{.Ver .V.rNombre}}</span>
+    </label>{{end}}
+
+{{define "Comparacion-14"}}<dd {{attr "data-resultado" .V.dataResultado}} {{attr "hidden" .V.hidden}}><b>{{.Ver .V.rRealEstado}}</b>
+    <span {{attr "class:list" .V.clases}}><span aria-hidden="true">{{.Ver .V.rPasa}}</span>
+      {{.Ver .V.coincide}}</span></dd>{{end}}
+
+{{define "Comparacion-13"}}<p>{{.Crudo .V.lineaSegura}}</p>{{end}}
+
+{{define "Comparacion-12"}}<p {{attr "class:list" .V.clases}} {{attr "data-resultado" .V.dataResultado}} {{attr "hidden" .V.hidden}}><b aria-hidden="true">{{.Ver .V.rPasa}}</b>
+    {{.Ver .V.coincide}}</p>{{end}}
+
+{{define "Comparacion-10"}}<div {{attr "class:list" .V.clases}} {{attr "data-resultado" .V.dataResultado}} {{attr "hidden" .V.hidden}}><span class="comp-k">{{.Ver .V.k}}</span>
+    <span class="comp-estado">{{.Ver .V.rRealEstado}}</span>{{.Ver .V.rRealTexto}}</div>{{end}}
+
+{{define "Comparacion-11"}}<span>{{.Crudo .V.lineaSegura}}</span>{{end}}
+
+{{define "Comparacion-9"}}<span>{{.Crudo .V.lineaSegura}}</span>{{end}}
+
+{{define "Comparacion-8"}}<p>{{.Crudo .V.lineaSegura}}</p>{{end}}
+
+{{define "Comparacion-7"}}<div {{attr "class:list" .V.clases}} {{attr "data-resultado" .V.dataResultado}} {{attr "hidden" .V.hidden}}>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path {{attr "d" .V.d}}></path></svg>
+    <span><span class="comp-k">{{.Ver .V.k}}</span>
+      <span>{{.Crudo .V.lineaSegura}}</span></span>
+    </div>{{end}}
+
+{{define "Comparacion-6"}}<p>{{.Crudo .V.lineaSegura}}</p>{{end}}
+
+{{define "Comparacion-4"}}<div class="comp-caja"><span class="comp-k">{{.Ver .V.k}}</span>
+    <span class="comp-estado">{{.Ver .V.valor}}</span>{{.Ver .V.valor2}}</div>{{end}}
+
+{{define "Comparacion-5"}}<span>{{.Crudo .V.lineaSegura}}</span>{{end}}
+
+{{define "Comparacion-3"}}<p>{{.Crudo .V.lineaSegura}}</p>{{end}}
+
+{{define "Comparacion-2"}}<span data-titulo {{attr "hidden" .V.hidden}}><span class="comp-k">{{.Ver .V.paso}}<span class="sr-only">:</span></span>
+    <strong>{{.Ver .V.c}}</strong></span>{{end}}
+
+{{define "Comparacion-1"}}<link rel="stylesheet" {{attr "href" .V.href}}>{{end}}

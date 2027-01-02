@@ -1,33 +1,57 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/pathsto/app/internal/contenido"
 	"github.com/pathsto/app/internal/desplegar"
 	"github.com/pathsto/app/internal/peso"
+	"github.com/pathsto/app/internal/sitio"
 	"github.com/pathsto/app/internal/validar"
 	"github.com/pathsto/app/internal/validarhtml"
 )
 
 func ejecutar(args []string) error {
 	inicio := time.Now()
-	uso := errors.New("uso: pathsto validar [carpeta] | validar-html <dist> | desplegar revisar|preparar | peso | traer | planes")
+	uso := errors.New("uso: pathsto armar [--destino carpeta] | validar [carpeta] | validar-html <dist> | desplegar revisar|preparar | peso | traer | planes")
 	if len(args) == 0 {
 		return uso
 	}
 	cmd, args := args[0], args[1:]
 	switch cmd {
+	case "armar":
+		if v := os.Getenv("CARRERA"); v != "" && os.Getenv("CAMINOS") == "" && os.Getenv("CARRERAS") == "" && os.Getenv("CONTENT_DIR") == "" {
+			if e := os.Setenv("CAMINOS", v); e != nil {
+				return e
+			}
+			defer os.Unsetenv("CAMINOS")
+		}
+		destino := "site/dist"
+		if len(args) == 2 && args[0] == "--destino" {
+			destino = args[1]
+		} else if len(args) != 0 {
+			return uso
+		}
+		n, e := sitio.Armar(context.Background(), destino)
+		if e == nil {
+			fmt.Printf("%d páginas en %d ms\n", n, time.Since(inicio).Milliseconds())
+		}
+		return e
 	case "validar-html":
 		validarhtml.Ejecutar(args)
 		return nil
 	case "desplegar":
 		return desplegar.Ejecutar(args)
 	case "peso":
+		if len(args) == 1 && !strings.HasPrefix(args[0], "-") {
+			args = []string{"--dist", args[0]}
+		}
 		return peso.Ejecutar(args)
 	case "traer", "validar", "planes":
 		c, e := contenido.Configuracion()

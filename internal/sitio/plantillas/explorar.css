@@ -1,0 +1,54 @@
+  html:not(.con-js) .explorar-pagina .con-buscador { display: none; }
+  .explorar-pagina form > label { display: block; font-size: var(--t-lg); font-weight: 700; margin-bottom: 0.6rem; }
+  .explorar-pagina .campo { display: flex; flex-wrap: wrap; gap: 0.75rem; max-width: 46rem; }
+  .explorar-pagina input[type="search"] {
+    flex: 1 1 14rem;
+    min-width: 0;
+    min-height: 3.25rem;
+    padding: 0 0.9rem;
+    font: inherit;
+    color: var(--tinta);
+    background: var(--fondo);
+    border: 1px solid var(--borde-control);
+    border-radius: 0.5rem;
+  }
+  .explorar-pagina #explorar-ayuda { margin-top: 0.5rem; }
+  .explorar-pagina fieldset { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 0; padding: 0; border: 0; min-width: 0; }
+  .explorar-pagina legend { padding: 0; margin-bottom: 0.5rem; font-weight: 700; }
+  .explorar-pagina .opcion {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 0.8rem;
+    border: 2px solid var(--borde-control);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .explorar-pagina .opcion:hover { border-color: var(--acento); }
+  .explorar-pagina .opcion:has(:checked) { border-color: var(--acento); background: var(--acento); color: var(--sobre-acento); font-weight: 700; }
+  .explorar-pagina .opcion:has(:focus-visible) { outline: 3px solid var(--acento); outline-offset: 3px; }
+  /* El botón de radio sigue ahí, para el teclado y el lector de pantalla: lo que se ve es la opción entera. */
+  .explorar-pagina .opcion input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .explorar-pagina .opcion:not(:has(:checked)) .cuantos { color: var(--suave); }
+  @media (forced-colors: active) {
+    .explorar-pagina .opcion:has(:checked) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  }
+  .explorar-pagina .cuantos { font-size: var(--t-sm); font-weight: 400; font-variant-numeric: tabular-nums; }
+  /* Reserva su renglón: al buscar, lo de abajo no salta. */
+  .explorar-pagina .estado { min-height: 1.6em; margin: 1.25rem 0 0.5rem; color: var(--suave); }
+  .explorar-pagina h2 { font-size: var(--t-xl); margin-bottom: 0.75rem; }
+  .explorar-pagina .fila-cuerpo { max-width: 48rem; }
+  .explorar-pagina .fila h3 { font-size: inherit; letter-spacing: 0; line-height: inherit; text-wrap: wrap; }
+  .explorar-pagina .fila .fila-titulo { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--acento); text-decoration: underline; }
+  .explorar-pagina .fila .fila-nota { margin-top: 0; }
+  .explorar-pagina .capacidad, .explorar-pagina .extracto { margin-top: 0.4rem; }
+  .explorar-pagina .extracto { color: var(--suave); font-size: var(--t-sm); overflow-wrap: anywhere; }
+  .explorar-pagina mark { padding: 0 0.1em; border-radius: 0.2em; background: var(--sol); color: var(--sobre-sol); }
+  .explorar-pagina [data-mas] { margin-top: 1rem; }
+  .explorar-pagina .gufa-aviso .btn { margin-top: 0.75rem; }
+  .explorar-pagina .recorrer { margin-top: 1rem; }
+  .explorar-pagina .grupos { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+  .explorar-pagina .grupos ul { list-style: none; margin: 0.35rem 0 0; padding: 0; }
+  .explorar-pagina .grupos a { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }

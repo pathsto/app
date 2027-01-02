@@ -1,0 +1,263 @@
+{{define "clase"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "clase-4"}}{{.Ver .V.profunda}}<div class="gufa-clase" id="clase" {{attr "data-carrera" .V.dataCarrera}} {{attr "data-antes" .V.dataAntes}} {{attr "data-clase" .V.dataClase}} {{attr "data-version" .V.dataVersion}} {{attr "data-piso" .V.dataPiso}} {{attr "data-terminado" .V.dataTerminado}}>
+    {{.Ver .V.AvisoIdioma}}  {{.Ver .V.valor}} <nav id="progreso" class="gufa-progreso not-content" {{attr "data-total" .V.dataTotal}} {{attr "aria-label" .V.ariaLabel}}>
+      <p class="gufa-progreso-cifras">
+        <strong id="progreso-hechos">{{.Ver .V.progresoHechos}}</strong>
+        <span id="progreso-resta">{{.Ver .V.quedan}}</span>
+        </p>
+      <div class="gufa-progreso-barra" aria-hidden="true">
+        {{.Ver .V.enOrdenMap}} </div>
+      </nav>
+    <div class="gufa-clase-acciones">
+      <button type="button" id="escuchar" class="gufa-escuchar" aria-pressed="false" hidden>{{.Ver .V.vozEscuchar}}</button>
+      </div>
+    {{.Ver .V.SaberAntes}} <div class="gufa-con-indice">
+      <div class="gufa-pasos-todo" id="pasos">
+        {{.Ver .V.enOrdenMap16}} {{.Ver .V.decision}} </div>
+      <aside class="gufa-indice-clase" {{attr "aria-label" .V.ariaLabel18}}>
+        <h2>{{.Ver .V.claseIndice}}</h2>
+        <ol>
+          {{.Ver .V.indiceMap}} </ol>
+        </aside>
+      </div>
+    <p id="fin" class="gufa-aviso" hidden>{{.Ver .V.claseFin}}</p>
+    <section class="gufa-sobre-clase" aria-labelledby="sobre-clase">
+      <h2 id="sobre-clase" class="gufa-sobre-titulo">{{.Ver .V.claseSobre}}</h2>
+      {{.Ver .V.TresPreguntas}} </section>
+    {{.Ver .V.vecinasMap}} {{.Ver .V.obrasLength}} {{.Ver .V.avisar}}  {{.Ver .V.numeroClase}}
+    </div>{{end}}
+
+{{define "clase-49"}}{{.Ver .V.Foro}}{{end}}
+
+{{define "clase-48"}}<p class="gufa-nota gufa-avisar"><a {{attr "href" .V.href}} target="_blank" rel="noopener noreferrer">{{.Ver .V.errorLink}}</a></p>{{end}}
+
+{{define "clase-45"}}<section class="gufa-bibliografia" aria-labelledby="bibliografia-titulo">
+    <h2 id="bibliografia-titulo">{{.Ver .V.claseBibliografia}} <span class="gufa-nota">· {{.Ver .V.claseObras}}</span></h2>
+    {{.Ver .V.gruposMap}} </section>{{end}}
+
+{{define "clase-46"}}<section class="gufa-biblio-grupo">
+    <p class="gufa-biblio-titulo">{{.Ver .V.gTitulo}}</p>
+    <ul class="gufa-obras">
+      {{.Ver .V.gObrasMap}} </ul>
+    </section>{{end}}
+
+{{define "clase-47"}}<li class="gufa-obra">
+    <a {{attr "href" .V.href}} target="_blank" rel="noopener noreferrer" {{attr "hreflang" .V.hreflang}}>{{.Ver .V.rTitulo}}</a>
+    {{.Ver .V.FichaRecurso}} <span class="gufa-obra-para">{{.Crudo .V.enLinea}}</span>
+    </li>{{end}}
+
+{{define "clase-41"}}<nav {{attr "class:list" .V.clases}} {{attr "aria-label" .V.ariaLabel}}>
+    {{.Ver .V.prev}} {{.Ver .V.next}} </nav>{{end}}
+
+{{define "clase-44"}}<a {{attr "href" .V.href}} rel="next" class="siguiente">
+    <span class="gufa-nota">{{.Ver .V.sitioSiguiente}}</span>
+    <span>{{.Ver .V.nextLabel}} →</span>
+    </a>{{end}}
+
+{{define "clase-43"}}<span></span>{{end}}
+
+{{define "clase-42"}}<a {{attr "href" .V.href}} rel="prev">
+    <span class="gufa-nota">{{.Ver .V.sitioAnterior}}</span>
+    <span>← {{.Ver .V.prevLabel}}</span>
+    </a>{{end}}
+
+{{define "clase-38"}}<li>
+    <a {{attr "href" .V.href}}>
+      {{.Ver .V.xNumero}} <span class="gufa-indice-titulo">{{.Crudo .V.enLinea}}</span>
+      {{.Ver .V.xCantidad}} </a>
+    </li>{{end}}
+
+{{define "clase-40"}}<span class="gufa-indice-num" aria-hidden="true">·</span>{{end}}
+
+{{define "clase-39"}}<span class="gufa-indice-num">{{.Ver .V.xNumero}}</span>{{end}}
+
+{{define "clase-36"}}<section class="caso gufa-decision" id="decision" {{attr "data-decision" .V.dataDecision}} {{attr "data-pregunta" .V.dataPregunta}} {{attr "data-paso" .V.dataPaso}} aria-labelledby="decision-titulo">
+    <div class="gufa-decision-texto">
+      <p class="gufa-decision-rotulo">{{.Ver .V.decisionRotulo}}</p>
+      <h2 id="decision-titulo" class="gufa-decision-enunciado" {{attr "lang" .V.lang}}>{{.Crudo .V.enLinea}}</h2>
+      <p class="gufa-decision-ayuda">{{.Ver .V.decisionAyuda}}</p>
+      <fieldset class="gufa-decision-opciones" {{attr "lang" .V.lang7}}>
+        <legend class="sr-only">{{.Ver .V.decisionOpciones}}</legend>
+        {{.Ver .V.decisionOpcionesMap}} <label class="gufa-decision-nose" {{attr "lang" .V.lang10}}>
+          <input type="radio" name="decision" {{attr "value" .V.value}}>
+          <span>{{.Ver .V.decisionNoSe}}</span>
+          </label>
+        </fieldset>
+      <p class="gufa-decision-elegida" role="status"></p>
+      </div>
+    <img class="gufa-decision-arte" src="/ilustraciones/decision.svg" alt="" width="150" height="125">
+    </section>{{end}}
+
+{{define "clase-37"}}<label>
+    <input type="radio" name="decision" {{attr "value" .V.value}}>
+    <span>{{.Crudo .V.enLinea}}</span>
+    </label>{{end}}
+
+{{define "clase-8"}}{{.Ver .V.conDecision}} <section class="gufa-paso" {{attr "id" .V.id}} {{attr "data-paso" .V.dataPaso}} {{attr "data-tipo" .V.dataTipo}} {{attr "data-i" .V.dataI}} {{attr "data-min" .V.dataMin}} {{attr "data-tipo-nombre" .V.dataTipoNombre}} {{attr "data-titulo" .V.dataTitulo}} {{attr "data-bloque" .V.dataBloque}} {{attr "aria-labelledby" .V.ariaLabelledby}}>
+    <header class="gufa-paso-cabecera">
+      <p class="gufa-paso-k">
+        <span>{{.Ver .V.recorridoPasoDe}}</span> · <span>{{.Crudo .V.enLinea}}</span>
+        </p>
+      <h2 class="gufa-paso-titulo" {{attr "id" .V.id12}}>
+        <span class="gufa-paso-tipo">{{.Ver .V.tipo}}</span>
+        {{.Crudo .V.enLinea14}}{{.Ver .V.cantidad}} </h2>
+      <p class="gufa-paso-lado">
+        <span class="gufa-paso-min"><span class="sr-only">{{.Ver .V.pasoDuraUnos}}</span>
+          {{.Ver .V.duracion}}</span>
+        <span class="gufa-paso-estado"></span>
+        </p>
+      </header>
+    <div class="gufa-paso-cuerpo" {{attr "id" .V.id18}}>
+      {{.Ver .V.pTipo}} {{.Ver .V.pTipo20}} {{.Ver .V.pTipo21}} {{.Ver .V.pTipo22}} {{.Ver .V.pTipo23}}
+      {{.Ver .V.pTipo24}} {{.Ver .V.pTipo25}} <p class="gufa-error" role="alert" hidden></p>
+      </div>
+    </section>{{end}}
+
+{{define "clase-35"}}<p>{{.Ver .V.entregaIntro}}</p>
+  <textarea class="gufa-texto" rows="22" data-min="80" {{attr "lang" .V.lang}}>{{.Ver .V.texto}}</textarea>
+  <button type="button" class="gufa-guardar" data-accion="entregar">{{.Ver .V.entregaBoton}}</button>{{end}}
+
+{{define "clase-26"}}<p class="gufa-nota gufa-autoev-nota">{{.Ver .V.autoevConsigna}}</p>
+  {{.Ver .V.valor}} <ol class="gufa-preguntas" {{attr "lang" .V.lang}}>
+    {{.Ver .V.preguntas}} </ol>{{end}}
+
+{{define "clase-28"}}<li class="gufa-pregunta" {{attr "data-pregunta" .V.dataPregunta}} {{attr "data-tipo" .V.dataTipo}} {{attr "data-correcta" .V.dataCorrecta}}>
+    <div class="gufa-enunciado">{{.Crudo .V.md}}</div>
+    {{.Ver .V.qTipo}} <button type="button" class="gufa-responder" {{attr "lang" .V.lang}}>{{.Ver .V.autoevResponder}}</button>
+    <div class="gufa-devolucion" hidden>
+      <p class="gufa-resultado"></p>
+      {{.Ver .V.decision}} {{.Ver .V.qRespuesta_modelo}} <div class="gufa-explicacion">{{.Crudo .V.md9}}</div>
+      {{.Ver .V.qTipo10}} </div>
+    </li>{{end}}
+
+{{define "clase-34"}}<div class="gufa-autocorreccion" hidden {{attr "lang" .V.lang}}>
+    <span>{{.Ver .V.autoevComparada}}</span>
+    <button type="button" data-correcta="true">{{.Ver .V.autoevBien}}</button>
+    <button type="button" data-correcta="null">{{.Ver .V.autoevAMedias}}</button>
+    <button type="button" data-correcta="false">{{.Ver .V.autoevMal}}</button>
+    </div>{{end}}
+
+{{define "clase-33"}}<div class="gufa-modelo">
+    <strong {{attr "lang" .V.lang}}>{{.Ver .V.autoevModelo}}</strong>
+    <span>{{.Crudo .V.md}}</span>
+    </div>{{end}}
+
+{{define "clase-32"}}<p class="gufa-antes" {{attr "lang" .V.lang}} hidden></p>{{end}}
+
+{{define "clase-31"}}<textarea class="gufa-texto-pregunta" rows="4" {{attr "placeholder" .V.placeholder}} {{attr "lang" .V.lang}}></textarea>{{end}}
+
+{{define "clase-29"}}<div class="gufa-opciones"> {{.Ver .V.valor}} </div>{{end}}
+
+{{define "clase-30"}}<label>
+    <input type="radio" {{attr "name" .V.name}} {{attr "value" .V.value}}>
+    <span>{{.Crudo .V.enLinea}}</span>
+    </label>{{end}}
+
+{{define "clase-27"}}<p class="gufa-nota">{{.Ver .V.autoevNota}}</p>{{end}}
+
+{{define "clase-24"}}{{.Ver .V.Md}} {{.Ver .V.pPista}} <label class="gufa-label">{{.Ver .V.errorEncontraste}}</label>
+  <textarea class="gufa-texto" rows="8" data-min="20" {{attr "placeholder" .V.placeholder}}></textarea>
+  <button type="button" class="gufa-guardar" data-accion="entregar">{{.Ver .V.botonGuardarSolucion}}</button>
+  {{.Ver .V.lugarSolucion}}{{end}}
+
+{{define "clase-25"}}<details class="gufa-pista">
+    <summary>{{.Ver .V.errorPista}}</summary>
+    <p>{{.Crudo .V.enLinea}}</p>
+    </details>{{end}}
+
+{{define "clase-17"}}{{.Ver .V.Md}} {{.Ver .V.pLab}} {{.Ver .V.valor}}{{end}}
+
+{{define "clase-23"}}<button type="button" data-accion="completar">{{.Ver .V.botonLaHice}}</button>{{end}}
+
+{{define "clase-21"}}<label class="gufa-label">{{.Ver .V.practicaResultado}}</label>
+  <textarea class="gufa-texto" rows="14" data-min="40" {{attr "placeholder" .V.placeholder}}></textarea>
+  <button type="button" class="gufa-guardar" data-accion="entregar">{{.Ver .V.t}}</button>
+  {{.Ver .V.pSolucion}}{{end}}
+
+{{define "clase-18"}}<p class="gufa-nota">
+    {{.Ver .V.practicaLab}}{{.Ver .V.valor}} {{.Ver .V.linkRepo}}{{.Ver .V.practicaEnRepo}}
+    <code>{{.Ver .V.s}}</code>. </p>{{end}}
+
+{{define "clase-20"}}<code>{{.Ver .V.materiaRuta}}/{{.Ver .V.s}}</code>{{end}}
+
+{{define "clase-19"}}<a {{attr "href" .V.href}} target="_blank" rel="noopener noreferrer"><code>{{.Ver .V.materiaRuta}}/{{.Ver .V.s}}</code></a>{{end}}
+
+{{define "clase-14"}}<div class="gufa-recurso">
+    <p>
+      <a {{attr "href" .V.href}} target="_blank" rel="noopener noreferrer" {{attr "hreflang" .V.hreflang}}>
+        {{.Ver .V.ficha}} </a>
+      </p>
+    <p class="gufa-nota">
+      {{.Ver .V.FichaRecurso}} </p>
+    <p>
+      <strong>{{.Ver .V.recursoParaQue}}</strong>
+      {{.Crudo .V.enLinea}} {{.Ver .V.tramo}} </p>
+    {{.Ver .V.Video}} {{.Ver .V.valor}} </div>{{end}}
+
+{{define "clase-16"}}<details class="gufa-video-alternativa">
+    <summary>{{.Ver .V.videoAlternativa}}</summary>
+    <div class="gufa-md">{{.Crudo .V.md}}</div>
+    </details>{{end}}
+
+{{define "clase-15"}}<span class="gufa-tramo">{{.Ver .V.mayuscula}}.</span>{{end}}
+
+{{define "clase-13"}}<div class="gufa-lectura" {{attr "data-min" .V.dataMin}} {{attr "data-lang" .V.dataLang}}>
+    {{.Ver .V.Md}} </div>{{end}}
+
+{{define "clase-11"}}<p class="gufa-consigna">{{.Crudo .V.enLinea}}</p>
+  {{.Ver .V.valor}} <textarea class="gufa-texto" rows="6" data-min="20" {{attr "placeholder" .V.placeholder}}></textarea>
+  <button type="button" class="gufa-guardar" data-accion="entregar">{{.Ver .V.botonGuardarSeguir}}</button>{{end}}
+
+{{define "clase-12"}}<p class="gufa-nota">{{.Ver .V.previaNota}}</p>{{end}}
+
+{{define "clase-9"}}<section class="caso gufa-decision" id="decision" {{attr "data-decision" .V.dataDecision}} {{attr "data-pregunta" .V.dataPregunta}} {{attr "data-paso" .V.dataPaso}} aria-labelledby="decision-titulo">
+    <div class="gufa-decision-texto">
+      <p class="gufa-decision-rotulo">{{.Ver .V.decisionRotulo}}</p>
+      <h2 id="decision-titulo" class="gufa-decision-enunciado" {{attr "lang" .V.lang}}>{{.Crudo .V.enLinea}}</h2>
+      <p class="gufa-decision-ayuda">{{.Ver .V.decisionAyuda}}</p>
+      <fieldset class="gufa-decision-opciones" {{attr "lang" .V.lang7}}>
+        <legend class="sr-only">{{.Ver .V.decisionOpciones}}</legend>
+        {{.Ver .V.decisionOpcionesMap}} <label class="gufa-decision-nose" {{attr "lang" .V.lang10}}>
+          <input type="radio" name="decision" {{attr "value" .V.value}}>
+          <span>{{.Ver .V.decisionNoSe}}</span>
+          </label>
+        </fieldset>
+      <p class="gufa-decision-elegida" role="status"></p>
+      </div>
+    <img class="gufa-decision-arte" src="/ilustraciones/decision.svg" alt="" width="150" height="125">
+    </section>{{end}}
+
+{{define "clase-10"}}<label>
+    <input type="radio" name="decision" {{attr "value" .V.value}}>
+    <span>{{.Crudo .V.enLinea}}</span>
+    </label>{{end}}
+
+{{define "clase-7"}}<span {{attr "data-paso" .V.dataPaso}} {{attr "style" .V.style}}></span>{{end}}
+
+{{define "clase-6"}}<p id="sumados" class="gufa-aviso" role="status" hidden></p>{{end}}
+
+{{define "clase-5"}}<div class="gufa-aviso gufa-oculta sin-profundizar">
+    <p>{{.Ver .V.profundizarClase}}</p>
+    {{.Ver .V.MostrarProfundizar}} </div>{{end}}
+
+{{define "clase-1"}}<p class="bajada gufa-clase-bajada">
+    {{.Ver .V.claseBajada}} {{.Ver .V.profunda}} {{.Ver .V.claseEstado}} </p>{{end}}
+
+{{define "clase-3"}}<span class="gufa-etiqueta">{{.Ver .V.t}}</span>{{end}}
+
+{{define "clase-2"}}<span class="gufa-etiqueta">{{.Ver .V.profundizarEtiqueta}}</span>{{end}}
+
+{{define "solucionOculta"}}
+<p class="gufa-nota gufa-intento-nota">{{.Ver .V.intentoNota}}</p>
+<button type="button" class="gufa-intento-boton" data-accion="intento" hidden>{{.Ver .V.intentoBoton}}</button>
+<div class="gufa-md gufa-solucion" hidden {{attr "data-solucion" .V.dataSolucion}} data-estado="cargando" {{attr "style" .V.style}}>
+  <p class="gufa-solucion-cargando" role="status">{{.Ver .V.claseSolucionCargando}}</p>
+  <div class="gufa-solucion-falla">
+    <p class="gufa-solucion-motivo" role="alert"></p>
+    <p class="gufa-solucion-acciones"><button type="button" class="secundario" data-accion="reintentar">{{.Ver .V.claseSolucionReintentar}}</button>
+        <a {{attr "href" .V.dataSolucion}}>{{.Ver .V.claseSolucionVer}}</a></p>
+  </div>
+</div>
+<noscript><p class="gufa-nota"><a {{attr "href" .V.dataSolucion}}>{{.Ver .V.claseSolucionVer}}</a></p></noscript>
+{{end}}

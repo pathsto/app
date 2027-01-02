@@ -6,11 +6,12 @@ import (
 	"encoding/xml"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/pathsto/app/internal/pruebaastro"
 )
 
 const raiz = "../.."
@@ -35,11 +36,7 @@ func TestParidad(t *testing.T) {
 		t.Setenv("ATAJOS", "tools/fixtures/atajo-lecciones")
 		t.Setenv("CAPSULAS", "tools/ejemplo-capsulas")
 		astro = filepath.Join(t.TempDir(), "astro")
-		cmd := exec.CommandContext(t.Context(), "node", "../node_modules/astro/bin/astro.mjs", "build", "--outDir", astro)
-		cmd.Dir = filepath.Join(raiz, "site")
-		if out, e := cmd.CombinedOutput(); e != nil {
-			t.Fatalf("%v: %s", e, out)
-		}
+		pruebaastro.Armar(t, filepath.Join(raiz, "site"), astro)
 	}
 	var paginas []string
 	rutas := func(dir string) map[string]bool {

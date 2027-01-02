@@ -1,0 +1,61 @@
+{{define "explorar"}}{{.Ver .V.Pagina}}{{end}}
+
+{{define "explorar-2"}}<div class="explorar-pagina" data-explorar {{attr "data-indice" .V.dataIndice}} {{attr "data-textos" .V.dataTextos}}>
+    <noscript><p class="gufa-aviso">{{.Ver .V.explorarSinJs}}</p></noscript>
+    <form method="dialog" role="search" class="con-buscador">
+      <label for="explorar-q">{{.Ver .V.explorarEtiqueta}}</label>
+      <div class="campo">
+        <input id="explorar-q" type="search" maxlength="200" autocomplete="off" autocapitalize="none" enterkeyhint="search" aria-describedby="explorar-ayuda">
+        <button class="btn" type="submit">{{.Ver .V.explorarBuscar}}</button>
+        </div>
+      <p id="explorar-ayuda" class="gufa-nota">{{.Ver .V.explorarAyuda}}</p>
+      <fieldset>
+        <legend>{{.Ver .V.explorarTipo}}</legend>
+        {{.Ver .V.valor}} </fieldset>
+      </form>
+    <p role="status" class="estado con-buscador" data-estado></p>
+    <div class="gufa-aviso" role="alert" data-error hidden>
+      <p>{{.Ver .V.explorarError}}</p>
+      <button class="btn secundario" type="button" data-reintentar>{{.Ver .V.explorarReintentar}}</button>
+      </div>
+    <section aria-labelledby="explorar-resultados" data-resultados hidden>
+      <h2 id="explorar-resultados" class="sr-only">{{.Ver .V.explorarResultados}}</h2>
+      <ol class="filas" role="list" data-lista></ol>
+      <button class="btn secundario" type="button" data-mas hidden>{{.Ver .V.explorarMas}}</button>
+      </section>
+    <div class="gufa-aviso" data-nada hidden>
+      <p><strong>{{.Ver .V.explorarNada}}</strong>
+        <span data-nada-ayuda>{{.Ver .V.explorarNadaAyuda}}</span><span data-nada-tipo>{{.Ver .V.explorarNadaTipo}}</span></p>
+      <button class="btn secundario" type="button" data-todos>{{.Ver .V.explorarVerTodos}}</button>
+      </div>
+    <template data-plantilla>
+      <li class="fila">
+        <div class="fila-cuerpo">
+          <p class="k"><span data-tipo></span><span class="gufa-etiqueta" data-borrador hidden></span></p>
+          <h3><a class="fila-titulo" data-titulo></a></h3>
+          <p class="fila-nota" data-lugar></p>
+          <p class="capacidad" data-capacidad hidden><strong>{{.Ver .V.explorarCapacidad}}</strong>
+            <span></span></p>
+          <p class="extracto" data-extracto hidden></p>
+          <p class="fila-nota" data-original hidden></p>
+          </div>
+        </li>
+      </template>
+    <section class="recorrer" aria-labelledby="explorar-recorrer" data-recorrer>
+      <h2 id="explorar-recorrer">{{.Ver .V.explorarRecorrer}}</h2>
+      <div class="grupos">
+        {{.Ver .V.gruposMap}} </div>
+      </section>
+    </div>{{end}}
+
+{{define "explorar-4"}}<div> <h3>{{.Ver .V.t}}</h3> <ul>{{.Ver .V.itemsMap}}</ul> </div>{{end}}
+
+{{define "explorar-5"}}<li><a {{attr "href" .V.href}}>{{.Ver .V.titulo}}</a></li>{{end}}
+
+{{define "explorar-3"}}<label class="opcion">
+    <input type="radio" name="tipo" {{attr "value" .V.value}} {{attr "checked" .V.checked}}>
+    <span>{{.Ver .V.t}}</span>
+    <span class="cuantos" {{attr "data-cuantos" .V.dataCuantos}}>{{.Ver .V.n}}</span>
+    </label>{{end}}
+
+{{define "explorar-1"}}<p class="bajada">{{.Ver .V.explorarDescripcion}}</p>{{end}}

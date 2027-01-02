@@ -1,0 +1,138 @@
+  .gufa-navegacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+    padding-block: 0.35rem;
+    font-size: var(--t-sm);
+  }
+  @media (max-width: 47rem) {
+    .gufa-navegacion {
+      padding-block: 0.15rem;
+      font-size: 0.8125rem;
+    }
+    .gufa-navegacion .migas a {
+      min-height: 2.25rem;
+    }
+    /* En celu la miga del camino se come un renglón: el contexto da el tramo (y el botón «Contenidos» la lista). */
+    .gufa-navegacion .migas li:first-child {
+      display: none;
+    }
+  }
+  .gufa-navegacion .migas ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-navegacion .migas li {
+    display: inline-flex;
+    align-items: center;
+  }
+  .gufa-navegacion .migas li + li::before {
+    content: "›";
+    padding-inline: 0.5rem;
+    color: var(--tenue);
+  }
+  .gufa-navegacion .migas [aria-current] {
+    color: var(--tinta);
+    font-weight: 600;
+  }
+  .gufa-navegacion .migas a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--suave);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .gufa-navegacion .migas a:hover {
+    color: var(--acento);
+    text-decoration: underline;
+  }
+  .gufa-navegacion .indice > summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    font-weight: 750;
+    color: var(--acento);
+    cursor: pointer;
+    list-style: none;
+  }
+  .gufa-navegacion .indice > summary::-webkit-details-marker {
+    display: none;
+  }
+  .gufa-navegacion .indice > summary::after {
+    content: "";
+    width: 0.45em;
+    height: 0.45em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-0.15em) rotate(45deg);
+  }
+  .gufa-navegacion .indice[open] > summary::after {
+    transform: translateY(0.1em) rotate(-135deg);
+  }
+  .gufa-navegacion .indice[open] {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .gufa-navegacion .indice ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gufa-navegacion .indice > ul {
+    columns: 2 18rem;
+    column-gap: 2.5rem;
+    padding: 0.75rem 1.1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    background: var(--panel-2);
+  }
+  .gufa-navegacion .indice li {
+    break-inside: avoid;
+  }
+  .gufa-navegacion .indice a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--tinta);
+    text-decoration: none;
+    line-height: 1.3;
+  }
+  .gufa-navegacion .indice a:hover {
+    color: var(--acento);
+    text-decoration: underline;
+  }
+  .gufa-navegacion .indice a[aria-current="page"] {
+    color: var(--acento);
+    font-weight: 750;
+  }
+  .gufa-navegacion .indice a[aria-current="page"]::before {
+    content: "";
+    flex: none;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-inline-end: 0.5rem;
+    border-radius: 50%;
+    background: var(--acento);
+  }
+  .gufa-navegacion .grupo-titulo {
+    display: block;
+    padding-top: 0.6rem;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--suave);
+  }
+  .gufa-navegacion .otra {
+    border-top: 1px solid var(--linea);
+    margin-top: 0.35rem;
+  }

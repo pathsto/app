@@ -1,0 +1,8 @@
+{{define "FiltroProfundizar"}}<div class="gufa-filtro" id="profundizar" {{attr "data-camino" .V.dataCamino}} {{attr "data-se-ven" .V.dataSeVen}} {{attr "data-no-se-ven" .V.dataNoSeVen}}>
+    <label>
+      <input type="checkbox" autocomplete="off" checked data-mostrar-profundizar aria-describedby="profundizar-nota">
+      <span>{{.Ver .V.profundizarMostrar}}</span>
+      </label>
+    <p class="gufa-nota" id="profundizar-nota">{{.Ver .V.t}} {{.Ver .V.profundizarNota}}</p>
+    <p class="sr-only" role="status"></p>
+    </div>{{end}}

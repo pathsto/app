@@ -1,0 +1,17 @@
+{{define "Video"}}{{.Ver .V.valor}}{{end}}
+
+{{define "Video-1"}}<figure class="gufa-video-marco"> {{.Ver .V.iframe}} </figure>{{end}}
+
+{{define "Video-3"}}<video class="gufa-video" controls preload="none" {{attr "src" .V.src}} {{attr "title" .V.title}}>
+    <a {{attr "href" .V.href}}>{{.Ver .V.videoDescargar}}</a>
+    </video>{{end}}
+
+{{define "Video-2"}}<div class="gufa-video gufa-video-portada" {{attr "data-src" .V.dataSrc}} {{attr "data-titulo" .V.dataTitulo}}>
+    <button type="button" class="gufa-video-play">
+      <span class="gufa-video-icono" aria-hidden="true"></span>
+      <span>
+        {{.Ver .V.videoReproducir}}{{.Ver .V.minutos}} <span class="sr-only">: {{.Ver .V.titulo}}</span>
+        </span>
+      </button>
+    <p class="gufa-video-aviso">{{.Ver .V.videoCarga}}</p>
+    </div>{{end}}

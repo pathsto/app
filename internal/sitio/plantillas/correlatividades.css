@@ -1,0 +1,270 @@
+  .gufa-correl {
+    container-type: inline-size;
+  }
+  .gufa-correl h2 {
+    margin: 2.5rem 0 0.75rem;
+  }
+  .gufa-correl > :first-child h2,
+  .gufa-correl > .gufa-aviso + section h2 {
+    margin-top: 0.5rem;
+  }
+  .gufa-correl [hidden] {
+    display: none !important;
+  }
+  .gufa-correl .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Mapa: solo cuando entra completo; si no, alcanza con la lista. */
+  .gufa-grafo-zona {
+    display: none;
+  }
+  @container (min-width: 880px) {
+    .gufa-grafo-zona {
+      display: block;
+    }
+  }
+  .gufa-saltar {
+    font-size: var(--t-sm);
+  }
+  .gufa-leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    list-style: none;
+    padding: 0;
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  .gufa-leyenda li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+  }
+  .gufa-grafo {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    margin-top: 1rem;
+    font-family: var(--letra);
+  }
+  .gufa-grafo .carril {
+    fill: var(--panel-2);
+    opacity: 0.45;
+  }
+  .gufa-grafo .carril-nombre {
+    fill: var(--suave);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .gufa-grafo .paso-nombre {
+    fill: var(--suave);
+    font-size: 12px;
+  }
+  .gufa-correl .flecha {
+    fill: none;
+    stroke: var(--tenue);
+    stroke-width: 1.25;
+    transition: opacity 0.15s;
+  }
+  .gufa-correl .flecha.ayuda {
+    stroke-dasharray: 2 4;
+  }
+  .gufa-correl .punta {
+    fill: var(--tenue);
+  }
+  .gufa-correl .punta-on {
+    fill: var(--acento-hondo);
+  }
+  .gufa-correl .junta {
+    fill: none;
+    stroke: var(--aviso);
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+  }
+  .gufa-grafo .recuadro {
+    fill: var(--fondo);
+    stroke: var(--tenue);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 3;
+  }
+  .gufa-grafo .con .recuadro,
+  .gufa-correl .ley-con {
+    fill: var(--panel);
+    stroke: var(--acento-hondo);
+    stroke-width: 2;
+    stroke-dasharray: none;
+  }
+  .gufa-correl .ley-sin {
+    fill: var(--fondo);
+    stroke: var(--tenue);
+    stroke-dasharray: 4 3;
+  }
+  .gufa-grafo .final .recuadro {
+    stroke-dasharray: none;
+    stroke-width: 1.5;
+  }
+  .gufa-grafo .titulo {
+    fill: var(--tinta);
+    font-size: 13px;
+  }
+  .gufa-grafo .con .titulo {
+    font-weight: 600;
+  }
+  .gufa-grafo .estado {
+    fill: var(--acento-hondo);
+    font-size: 12px;
+  }
+  .gufa-grafo .final .estado {
+    fill: var(--suave);
+  }
+  /* Abajo de la caja: de estos no suele salir ninguna flecha. */
+  .gufa-grafo .con-niveles {
+    fill: var(--suave);
+    font-size: 12px;
+    paint-order: stroke;
+    stroke: var(--fondo);
+    stroke-width: 4;
+  }
+  .gufa-grafo .nodo.hecha .recuadro {
+    stroke: var(--ok);
+  }
+  .gufa-grafo .nodo.hecha .estado {
+    fill: var(--ok);
+  }
+  .gufa-grafo .anillo {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 2.5;
+  }
+  .gufa-grafo .nodo:focus {
+    outline: none;
+  }
+  .gufa-grafo .nodo:focus-visible .anillo {
+    stroke: var(--tinta);
+  }
+  .gufa-grafo .nodo:hover .recuadro {
+    stroke-width: 2.5;
+  }
+  .gufa-grafo .nodo text,
+  .gufa-grafo .recuadro {
+    text-decoration: none;
+    transition: opacity 0.15s, stroke-opacity 0.15s;
+  }
+
+  /* Resaltado: la materia, lo que necesita y lo que habilita. */
+  .gufa-grafo.resaltando .flecha,
+  .gufa-grafo.resaltando .junta {
+    opacity: 0.2;
+  }
+  /* Las cajas apagadas siguen tapando las flechas: se apaga el texto y el borde, no el fondo. */
+  .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente, .sugerida) :is(.titulo, .estado, .con-niveles) {
+    opacity: 0.35;
+  }
+  .gufa-grafo.resaltando .nodo:not(.foco, .previa, .siguiente, .sugerida) .recuadro {
+    stroke-opacity: 0.3;
+  }
+  .gufa-grafo.resaltando .junta.on {
+    opacity: 1;
+    stroke-width: 3;
+  }
+  .gufa-grafo.resaltando .flecha.on {
+    opacity: 1;
+    stroke: var(--acento-hondo);
+    stroke-width: 2.25;
+  }
+  .gufa-grafo.resaltando .nodo.previa .recuadro,
+  .gufa-grafo.resaltando .nodo.siguiente .recuadro {
+    stroke-width: 2.5;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gufa-correl .flecha,
+    .gufa-grafo .recuadro,
+    .gufa-grafo .nodo text {
+      transition: none;
+    }
+  }
+
+  /* Lista materia por materia */
+  .gufa-ir-paso ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+  }
+  .gufa-ir-paso li {
+    margin: 0;
+  }
+  .gufa-ir-paso a {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--linea);
+    border-radius: 0.4rem;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .gufa-ir-paso a:hover {
+    border-color: var(--acento);
+  }
+  .gufa-correl-lista {
+    list-style: none;
+    padding: 0;
+  }
+  @container (min-width: 880px) {
+    .gufa-correl-lista {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .gufa-correl-lista > .gufa-correl-materia {
+      margin: 0;
+    }
+  }
+  .gufa-correl-materia {
+    margin: 0.75rem 0;
+    padding: 0.6rem 0.9rem;
+    border: 1px dashed var(--tenue);
+    border-radius: 0.6rem;
+    overflow-wrap: anywhere;
+    scroll-margin-top: calc(var(--alto-nav, 3.5rem) + 1rem);
+  }
+  .gufa-correl-materia.con {
+    border: 2px solid var(--acento);
+  }
+  .gufa-correl-materia.hecha {
+    border-color: var(--ok);
+  }
+  .gufa-correl-materia:target {
+    box-shadow: 0 0 0 3px var(--panel);
+    border-color: var(--acento-hondo);
+  }
+  .gufa-correl-materia p {
+    margin: 0.2rem 0 0;
+  }
+  .gufa-correl-materia .nombre {
+    font-weight: 600;
+  }
+  .gufa-correl-materia .rel {
+    font-size: var(--t-base);
+    line-height: 1.6;
+  }
+  @container (min-width: 880px) {
+    .gufa-correl-materia .rel {
+      font-size: var(--t-sm);
+    }
+  }
+  .gufa-correl-materia.hecha .estado-avance {
+    border-color: var(--ok);
+    color: var(--ok);
+  }

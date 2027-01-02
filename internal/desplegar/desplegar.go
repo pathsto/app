@@ -115,31 +115,40 @@ func Ejecutar(args []string) error {
 		fmt.Printf("Entra en los límites de Workers: %d de 20000 archivos, el mayor de %.1f de 25 MiB; %d de 2000 redirecciones fijas y %d de 100 dinámicas.\n", u.Archivos, float64(u.Mayor)/(1<<20), u.Fijas, u.Dinamicas)
 		return nil
 	case "preparar":
-		c, e := contenido.Configuracion()
-		if e != nil {
-			return e
-		}
-		app, e := commit()
-		if e != nil {
-			return e
-		}
-		repos := map[string]string{}
-		for _, r := range c.Todos() {
-			repos[r.Repo], e = head(r.Dir)
-			if e != nil {
-				return e
-			}
-		}
-		b, e := json.MarshalIndent(map[string]any{"app": app, "repos": repos, "armado": time.Now().UTC().Format("2006-01-02T15:04:05.000Z")}, "", "  ")
-		if e != nil {
-			return e
-		}
 		p := filepath.Join(dir, "version.json")
 		if _, e = os.Stat(p); os.IsNotExist(e) && u.Archivos == 20000 {
 			return errors.New("version.json superaría los 20000 archivos")
 		}
-		return os.WriteFile(p, append(b, '\n'), 0644)
+		return Version(dir)
 	default:
 		return errors.New("se esperaba revisar o preparar")
 	}
+}
+
+// Version registra el origen del sitio. Los ejemplos sueltos no tienen repositorio.
+func Version(dir string) error {
+	c, e := contenido.Configuracion()
+	if e != nil {
+		return e
+	}
+	app, e := commit()
+	if e != nil {
+		return e
+	}
+	repos := map[string]string{}
+	for _, r := range c.Entorno().Todos() {
+		if r.Repo == "" {
+			continue
+		}
+		repos[r.Repo], e = head(r.Dir)
+		if e != nil {
+			return e
+		}
+	}
+	b, e := json.MarshalIndent(map[string]any{"app": app, "repos": repos, "armado": time.Now().UTC().Format("2006-01-02T15:04:05.000Z")}, "", "  ")
+	if e != nil {
+		return e
+	}
+	p := filepath.Join(dir, "version.json")
+	return os.WriteFile(p, append(b, '\n'), 0644)
 }

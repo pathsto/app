@@ -1,0 +1,28 @@
+{{define "RecorridoAtajo"}}<nav class="recorrido" {{attr "aria-label" .V.ariaLabel}} data-recorrido>
+    <a class="recorrido-plan" {{attr "href" .V.href}}><span aria-hidden="true">← </span><span class="recorrido-corto" aria-hidden="true">{{.Ver .V.atajosPlan}}</span><span class="recorrido-largo">{{.Ver .V.atajosPlanDe}}</span></a>
+    <span class="recorrido-aca" data-aca {{attr "data-comienzo" .V.dataComienzo}}>{{.Ver .V.aca}}</span>
+    {{.Ver .V.partesLength}} </nav>{{end}}
+
+{{define "RecorridoAtajo-1"}}<button type="button" class="recorrido-boton" popovertarget="recorrido-contenidos">{{.Ver .V.contenidosBoton}}</button>
+  <div class="recorrido-panel" id="recorrido-contenidos" popover>
+    {{.Ver .V.rotulo}} <ol class="recorrido-partes">
+      {{.Ver .V.partesMap}} </ol>
+    {{.Ver .V.conAvance}} </div>{{end}}
+
+{{define "RecorridoAtajo-6"}}<p class="recorrido-avance cap-hilo-avance" hidden>
+    <progress {{attr "max" .V.max}} value="0" {{attr "aria-label" .V.ariaLabel}} data-progreso></progress>
+    <span data-progreso-texto>{{.Ver .V.capsulasProgreso}}</span>
+    </p>{{end}}
+
+{{define "RecorridoAtajo-3"}}<li {{attr "data-parte" .V.dataParte}}>
+    <a class="recorrido-parte" {{attr "href" .V.href}}>
+      <span class="num" aria-hidden="true">{{.Ver .V.pNumero}}</span>
+      <span>{{.Ver .V.pTitulo}}<span class="sr-only" hidden data-parte-leida> ({{.Ver .V.atajosLeida}})</span></span>
+      </a>
+    {{.Ver .V.valor}} </li>{{end}}
+
+{{define "RecorridoAtajo-4"}}<ul class="recorrido-secciones"> {{.Ver .V.pSeccionesMap}} </ul>{{end}}
+
+{{define "RecorridoAtajo-5"}}<li><a {{attr "href" .V.href}} {{attr "data-seccion" .V.dataSeccion}}>{{.Ver .V.t}}</a></li>{{end}}
+
+{{define "RecorridoAtajo-2"}}<p class="k">{{.Ver .V.rotulo}}</p>{{end}}

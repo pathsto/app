@@ -1,0 +1,77 @@
+{{define "Pie"}}{{.Ver .V.portada}}{{end}}
+
+{{define "Pie-9"}}<footer class="gufa-pie gufa-pie-sobrio">
+    <div class="caja dentro">
+      <p class="licencias">
+        {{.Ver .V.pieMaterial}}{{.Ver .V.valor}} {{.Ver .V.materialLicenciasMap}} {{.Ver .V.materialSinDato}}{{.Ver .V.valor4}} · {{.Ver .V.pieCodigo}}
+        <a {{attr "href" .V.href}}>MIT</a>
+        </p>
+      <a class="mejora" {{attr "href" .V.href7}} target="_blank" rel="noopener noreferrer">{{.Ver .V.pieMejora}}</a>
+      <label class="tema">
+        <span>{{.Ver .V.pieTema}}</span>
+        <select data-tema>
+          <option value="auto">{{.Ver .V.pieTemaAuto}}</option>
+          <option value="light">{{.Ver .V.pieTemaClaro}}</option>
+          <option value="dark">{{.Ver .V.pieTemaOscuro}}</option>
+          </select>
+        </label>
+      </div>
+    </footer>{{end}}
+
+{{define "Pie-13"}}<span>{{.Ver .V.materialLicenciasLength}}</span>{{end}}
+
+{{define "Pie-10"}}{{.Ver .V.i}} {{.Ver .V.lUrl}}{{end}}
+
+{{define "Pie-12"}}<span>{{.Ver .V.lNombre}}</span>{{end}}
+
+{{define "Pie-11"}}<a {{attr "href" .V.href}} {{attr "hreflang" .V.hreflang}}>{{.Ver .V.lNombre}}</a>{{end}}
+
+{{define "Pie-1"}}<footer class="gufa-pie">
+    <div class="caja dentro">
+      <div class="marca">
+        <p class="nombre"><a {{attr "href" .V.href}}>{{.Ver .V.MARCA}}</a></p>
+        <p>{{.Ver .V.t}}</p>
+        <ul class="sitio">
+          <li><a {{attr "href" .V.href3}}>{{.Ver .V.encabezadoExplorar}}</a></li>
+          {{.Ver .V.hayAtajos}} <li><a {{attr "href" .V.href6}}>{{.Ver .V.barraAcerca}}</a></li>
+          <li><a {{attr "href" .V.href8}}>{{.Ver .V.barraCuenta}}</a></li>
+          </ul>
+        </div>
+      <nav class="columna" aria-labelledby="gufa-pie-repos">
+        <h2 id="gufa-pie-repos">{{.Ver .V.portadaFuentes}}</h2>
+        <ul>
+          {{.Ver .V.reposMap}} <li><a {{attr "href" .V.href12}}>{{.Ver .V.pieContribuir}}</a></li>
+          </ul>
+        </nav>
+      <div class="columna">
+        <h2>{{.Ver .V.pieLicencias}}</h2>
+        <ul>
+          {{.Ver .V.valor}} <li>{{.Ver .V.pieCodigo}} <a {{attr "href" .V.href17}}>MIT</a></li>
+          </ul>
+        <label class="tema">
+          <span>{{.Ver .V.pieTema}}</span>
+          <select data-tema>
+            <option value="auto">{{.Ver .V.pieTemaAuto}}</option>
+            <option value="light">{{.Ver .V.pieTemaClaro}}</option>
+            <option value="dark">{{.Ver .V.pieTemaOscuro}}</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </footer>{{end}}
+
+{{define "Pie-4"}}<li>
+    {{.Ver .V.pieMaterial}}{{.Ver .V.valor}} {{.Ver .V.materialLicenciasMap}} {{.Ver .V.materialSinDato}}
+    </li>{{end}}
+
+{{define "Pie-8"}}<span>{{.Ver .V.materialLicenciasLength}}</span>{{end}}
+
+{{define "Pie-5"}}{{.Ver .V.i}} {{.Ver .V.lUrl}}{{end}}
+
+{{define "Pie-7"}}<span>{{.Ver .V.lNombre}}</span>{{end}}
+
+{{define "Pie-6"}}<a {{attr "href" .V.href}} {{attr "hreflang" .V.hreflang}}>{{.Ver .V.lNombre}}</a>{{end}}
+
+{{define "Pie-3"}}<li> <a {{attr "href" .V.href}}>{{.Ver .V.nombre}}</a> </li>{{end}}
+
+{{define "Pie-2"}}<li><a {{attr "href" .V.href}}>{{.Ver .V.atajosTitulo}}</a></li>{{end}}

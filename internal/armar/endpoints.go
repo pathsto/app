@@ -58,7 +58,34 @@ type Activos struct {
 // Armar publica de una vez en un destino nuevo. Las páginas llegan en orden
 // de generación; el marco puede usar el manifiesto devuelto para enlazarlas.
 func Armar(ctx context.Context, raiz, destino string, paginas []string) (a Activos, err error) {
-	destino = filepath.Clean(destino)
+	return ConPaginas(ctx, raiz, destino, func(*Medios, Activos, string) ([]string, error) { return paginas, nil })
+}
+
+// Destino normaliza antes de crear el padre. El temporal debe ser hermano
+// de la salida. No se puede publicar sobre la raíz ni el directorio actual.
+func Destino(ruta string) (string, error) {
+	ruta = filepath.Clean(ruta)
+	abs, e := filepath.Abs(ruta)
+	if e != nil {
+		return "", e
+	}
+	actual, e := os.Getwd()
+	if e != nil {
+		return "", e
+	}
+	if ruta == "." || abs == actual || abs == filepath.Dir(abs) {
+		return "", fmt.Errorf("destino inválido: %s", ruta)
+	}
+	return abs, nil
+}
+
+// ConPaginas comparte el manifiesto y el proceso de medios con el generador.
+// Publica únicamente si las páginas y los endpoints se escribieron sin colisiones.
+func ConPaginas(ctx context.Context, raiz, destino string, generar func(*Medios, Activos, string) ([]string, error)) (a Activos, err error) {
+	destino, e := Destino(destino)
+	if e != nil {
+		return a, e
+	}
 	tmp, e := os.MkdirTemp(filepath.Dir(destino), ".armar-*")
 	if e != nil {
 		return a, e
@@ -86,24 +113,57 @@ func Armar(ctx context.Context, raiz, destino string, paginas []string) (a Activ
 			return e
 		}
 		a.HojaKatex = hoja
-		return m.Pagefind(indices, tmp)
+		if e := m.Pagefind(indices, tmp); e != nil {
+			return e
+		}
+		a.Medios = time.Since(inicio) - a.Endpoints
+		_, a.Redirecciones = redirecciones(c)
+		paginas, e := generar(m, a, tmp)
+		if e != nil {
+			return e
+		}
+		inicio = time.Now()
+		e = a.materializar(raiz, tmp, c, paginas)
+		a.Endpoints += time.Since(inicio)
+		return e
 	})
 	if e != nil {
 		return a, e
 	}
-	a.Medios = time.Since(inicio) - a.Endpoints
-	inicio = time.Now()
-	if e = a.materializar(raiz, tmp, c, paginas); e != nil {
-		return a, e
-	}
-	a.Endpoints += time.Since(inicio)
 	if e = ctx.Err(); e != nil {
 		return a, e
 	}
 	if e = os.Chmod(tmp, 0755); e != nil {
 		return a, e
 	}
-	return a, os.Rename(tmp, destino)
+	return a, publicar(tmp, destino)
+}
+
+// El defer de ConPaginas retira el árbol anterior después del intercambio.
+// Nunca tomar un directorio arbitrario como una salida previa del generador.
+func publicar(tmp, destino string) error {
+	info, e := os.Lstat(destino)
+	if os.IsNotExist(e) {
+		return os.Rename(tmp, destino)
+	}
+	if e != nil {
+		return e
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("destino inválido: %s", destino)
+	}
+	entradas, e := os.ReadDir(destino)
+	if e != nil {
+		return e
+	}
+	if len(entradas) > 0 {
+		for _, nombre := range []string{"version.json", "index.html", "medios/planes.json", "_headers"} {
+			if f, e := os.Lstat(filepath.Join(destino, nombre)); e != nil || !f.Mode().IsRegular() {
+				return fmt.Errorf("destino ocupado: %s", destino)
+			}
+		}
+	}
+	return intercambiar(tmp, destino)
 }
 
 func escribir(dir, ruta string, b []byte) error {
@@ -293,3 +353,6 @@ func sitemap(site string, paginas []string, viejas map[string]string) ([]byte, e
 	b.WriteString("</urlset>\n")
 	return []byte(b.String()), nil
 }
+
+// Escribir reserva la ruta en exclusiva, igual que para los endpoints.
+func Escribir(dir, ruta string, b []byte) error { return escribir(dir, ruta, b) }

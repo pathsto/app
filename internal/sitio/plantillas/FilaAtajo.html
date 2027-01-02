@@ -1,0 +1,22 @@
+{{define "FilaAtajo"}}<li class="fila" {{attr "data-id" .V.dataId}} {{attr "data-fuera" .V.dataFuera}}>
+    <span class="num" aria-hidden="true">{{.Ver .V.kGrupo}}</span>
+    <div class="fila-cuerpo">
+      <a class="fila-titulo" {{attr "href" .V.href}} data-seccion="lectura">{{.Ver .V.kTitulo}}</a>
+      <span class="sr-only" hidden data-leida> ({{.Ver .V.atajosLeida}})</span>
+      {{.Ver .V.valor}} {{.Ver .V.fuera}} <span class="atajo-aca" hidden data-aca>{{.Ver .V.atajosAca}}</span>
+      {{.Ver .V.fichaLength}} {{.Ver .V.subseccionesLength}} </div>
+    </li>{{end}}
+
+{{define "FilaAtajo-6"}}<ul class="atajo-secciones"> {{.Ver .V.subseccionesMap}} </ul>{{end}}
+
+{{define "FilaAtajo-7"}}<li><a {{attr "href" .V.href}} {{attr "data-seccion" .V.dataSeccion}} {{attr "aria-label" .V.ariaLabel}}>{{.Ver .V.t}}</a></li>{{end}}
+
+{{define "FilaAtajo-4"}}<dl class="atajo-ficha">{{.Ver .V.fichaMap}}</dl>{{end}}
+
+{{define "FilaAtajo-5"}}<div><dt>{{.Ver .V.t}}</dt><dd>{{.Ver .V.valor}}</dd></div>{{end}}
+
+{{define "FilaAtajo-3"}}<p class="atajo-fuera solo-rapido">{{.Ver .V.recorridosFuera}}</p>{{end}}
+
+{{define "FilaAtajo-1"}}<p class="gufa-nota atajo-tipo">{{.Ver .V.eleccion}}{{.Ver .V.tipoJoin}}</p>{{end}}
+
+{{define "FilaAtajo-2"}}<span class="solo-completo">{{.Ver .V.eleccion}}</span>{{end}}

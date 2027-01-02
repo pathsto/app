@@ -1,0 +1,64 @@
+  /* En la columna de lectura, reservar lugar para el campo y los dos botones. */
+  .seccion[aria-labelledby="tramos"] + [data-pregunta-alias] .aviso-avance-texto {
+    flex-basis: 16rem;
+  }
+  #seguir {
+    overflow-wrap: anywhere;
+  }
+  .gufa-camino-objetivo-k {
+    margin-bottom: 0.25rem;
+  }
+  .gufa-camino-objetivo {
+    margin-top: 0;
+  }
+  .gufa-camino-resumen {
+    margin-top: 0.75rem;
+  }
+  .gufa-inicio {
+    max-width: var(--ancho-lectura);
+  }
+  .seccion[aria-labelledby="tramos"] {
+    margin-top: 1.5rem;
+  }
+  .gufa-tramos {
+    margin-top: 1.25rem;
+    padding: 0;
+  }
+  .gufa-camino-tramo .gufa-camino-tramo-n {
+    display: block;
+    margin-bottom: 0.1rem;
+  }
+  .gufa-camino-tramo .gufa-etiqueta {
+    margin: 0.35rem 0 0;
+  }
+  .gufa-seguir-aca {
+    display: none;
+  }
+  .gufa-camino-tramo.siguiente {
+    outline: 2px solid var(--acento);
+    outline-offset: -2px;
+    border-radius: var(--radio);
+  }
+  .gufa-camino-tramo.siguiente .gufa-seguir-aca {
+    display: inline-block;
+    margin: 0.35rem 0 0;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: var(--acento);
+    color: var(--sobre-acento);
+    font-size: var(--t-sm);
+    font-weight: 600;
+  }
+  .gufa-camino-tramo-hecho:not([hidden]),
+  .gufa-camino-tramo-al-dia:not([hidden]) {
+    display: inline-block;
+    margin: 0.35rem 0 0;
+    font-size: var(--t-sm);
+    color: var(--suave);
+  }
+  .gufa-camino-tramo.siguiente :is(.gufa-camino-tramo-hecho, .gufa-camino-tramo-al-dia) {
+    margin-left: 0.5rem;
+  }
+  .gufa-carrera-repo {
+    margin-top: 2.5rem;
+  }

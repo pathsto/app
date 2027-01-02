@@ -1,0 +1,49 @@
+  .gufa-programa, .gufa-tramo-info > section {
+    margin-top: 1.5rem;
+  }
+  .gufa-tramo-info > section {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--linea);
+  }
+  .gufa-tramo-info h2, .gufa-programa h2 {
+    margin-bottom: 0.5rem;
+  }
+  .gufa-bibliografia-tramo {
+    display: inline-block;
+    margin-bottom: 1rem;
+  }
+  .gufa-materia-comun, .gufa-objetivo-esenciales {
+    margin-top: 1rem;
+  }
+  .gufa-unidad + .gufa-unidad,
+  .gufa-unidad + .gufa-clases {
+    margin-top: 1.5rem;
+  }
+  .gufa-unidad-titulo {
+    margin-bottom: 0.4rem;
+    font-size: var(--t-lg);
+  }
+  .gufa-unidad-rotulo {
+    display: block;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--acento);
+  }
+  .gufa-clases .gufa-etiqueta {
+    margin: 0.35rem 0 0;
+  }
+  .gufa-aprobar {
+    align-items: flex-start;
+  }
+  .gufa-aprobar h2 {
+    margin-bottom: 0.6rem;
+  }
+  .gufa-aprobar ul {
+    margin: 0.4rem 0 0.75rem;
+    padding-inline-start: 1.2rem;
+  }
+  .gufa-aprobar .btn {
+    margin-top: 0.5rem;
+  }

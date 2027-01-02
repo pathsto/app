@@ -1,0 +1,161 @@
+  .gufa-portada[data-v-inicio] {
+    padding-top: clamp(1.25rem, 3vw, 3rem);
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 22rem) {
+    .gufa-portada[data-v-inicio] { padding-top: 0.5rem; }
+    .gufa-portada[data-v-inicio] h1[data-v-inicio] { margin-block: 0.45em; }
+  }
+  .gufa-portada[data-v-inicio] p[data-v-inicio] {
+    margin: 0;
+    color: var(--suave);
+    max-width: 65ch;
+  }
+  .presentacion[data-v-inicio] {
+    display: grid;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: start;
+    margin-bottom: 2.25rem;
+  }
+  @media (min-width: 60rem) {
+    .presentacion[data-v-inicio] { grid-template-columns: 1fr 1fr; }
+  }
+  h1[data-v-inicio] {
+    margin: 0 0 0.45em;
+    font-size: clamp(2.25rem, 4.3vw, 4rem);
+    text-wrap: balance;
+  }
+  header[data-v-inicio] p[data-v-inicio] { font-size: clamp(1.0625rem, 1.45vw, 1.25rem); }
+  header[data-v-inicio] p[data-v-inicio] + p[data-v-inicio] { margin-top: 0.85em; }
+  header[data-v-inicio] a[data-v-inicio] { margin-block: 0.7rem; gap: 0.5em; font-weight: 700; }
+  .presentacion[data-v-inicio] section[data-v-inicio] {
+    padding: clamp(1rem, 2vw, 2rem);
+    background: var(--panel);
+    border-radius: var(--radio-grande);
+  }
+  .presentacion[data-v-inicio] section[data-v-inicio] p[data-v-inicio] {
+    margin: 1rem 0;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: var(--sol);
+    color: var(--sobre-sol);
+    font-size: var(--t-lg);
+    font-weight: 600;
+  }
+  ol[data-v-inicio] { padding-left: 1.35rem; margin-block: 0 0.5rem; }
+  ol[data-v-inicio] li[data-v-inicio] { padding-left: 0.35rem; margin-bottom: 0.6rem; }
+  ol[data-v-inicio] li[data-v-inicio]::marker { color: var(--acento); font-weight: 700; }
+  .presentacion[data-v-inicio] section[data-v-inicio] a[data-v-inicio] { margin-right: 1.25rem; }
+  #oferta-titulo[data-v-inicio] { font-size: var(--t-2xl); margin-bottom: 0.25rem; }
+  .gufa-portada[data-v-inicio] .explorar[data-v-inicio] { margin-bottom: 0.75rem; }
+  .explorar[data-v-inicio] a[data-v-inicio] { gap: 0.5rem; font-weight: 700; }
+  .oferta[data-v-inicio] {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  }
+  .oferta[data-v-inicio] section[data-v-inicio] {
+    background: var(--panel);
+    border-radius: 1rem;
+    padding: clamp(1rem, 1.6vw, 1.5rem);
+  }
+  h2[data-v-inicio], .oferta[data-v-inicio] h3[data-v-inicio] {
+    margin-bottom: 0.4rem;
+    font-size: var(--t-xl);
+  }
+  .k[data-v-inicio] {
+    margin: 1rem 0 0;
+  }
+  ul[data-v-inicio] {
+    list-style: none;
+    padding: 0;
+    margin: 0.75rem 0 0;
+  }
+  ul[data-v-inicio] li[data-v-inicio] {
+    border-top: 1px solid var(--linea);
+    padding-block: 0.6rem 0.25rem;
+  }
+  li[data-v-inicio] p[data-v-inicio] {
+    font-size: var(--t-sm);
+  }
+  .gufa-portada[data-v-inicio] a[data-v-inicio], body:has(.gufa-portada) .gufa-pie a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .gufa-portada[data-v-inicio] p[data-v-inicio] + .duracion[data-v-inicio] { margin-top: 0.5rem; }
+  .tarjeta-titulo[data-v-inicio] {
+    margin: 0;
+    font-size: var(--t-lg);
+  }
+  /* Un título de dos renglones llena su caja: sin este margen, el subrayado toca el texto. */
+  #atajos[data-v-inicio] .tarjeta-titulo[data-v-inicio] + p[data-v-inicio] { margin-top: 0.35rem; }
+  [data-inicio][data-v-inicio] {
+    gap: 0.5rem;
+    text-decoration: none;
+    font-weight: 700;
+  }
+  [data-inicio][data-v-inicio]:hover {
+    text-decoration: underline;
+  }
+  .detalles[data-v-inicio] {
+    margin-top: 2.5rem;
+    border-top: 1px solid var(--linea);
+    padding-top: 2rem;
+  }
+  .detalles[data-v-inicio] h2[data-v-inicio] { font-size: var(--t-2xl); }
+  .detalles[data-v-inicio] > p[data-v-inicio] { max-width: 50ch; }
+  .recorrido[data-v-inicio] {
+    display: grid;
+    list-style: none;
+    margin: 1.5rem 0 2rem;
+    padding: clamp(1rem, 2vw, 2rem);
+    background: var(--panel);
+    border-radius: var(--radio-grande);
+  }
+  .recorrido[data-v-inicio] li[data-v-inicio] { position: relative; padding: 0; margin: 0; }
+  .recorrido[data-v-inicio] svg[data-v-inicio] { width: 12rem; max-width: 100%; display: block; margin: 0 auto 0.5rem; }
+  .detalles[data-v-inicio] h3[data-v-inicio] { font-size: var(--t-lg); margin: 0 0 0.5rem; }
+  .recorrido[data-v-inicio] p[data-v-inicio] { font-size: var(--t-base); }
+  .conexion[data-v-inicio] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    margin: 1.25rem auto 0.5rem;
+    color: var(--acento);
+    font-weight: 600;
+    font-size: var(--t-sm);
+  }
+  .conexion[data-v-inicio]::after {
+    content: "";
+    background: currentColor;
+    width: 2.5rem;
+    height: 1rem;
+    clip-path: polygon(0 44%, 85% 44%, 70% 10%, 75% 0, 100% 50%, 75% 100%, 70% 90%, 85% 56%, 0 56%);
+    transform: rotate(90deg);
+  }
+  .mejora[data-v-inicio] { display: grid; gap: 1.5rem; }
+  .mejora[data-v-inicio] p[data-v-inicio] + p[data-v-inicio] { margin-top: 0.75rem; }
+  .mejora[data-v-inicio] dl[data-v-inicio] { margin: 0; border-left: 3px solid var(--acento); padding-left: 1.25rem; }
+  .mejora[data-v-inicio] dt[data-v-inicio] { font-size: var(--t-sm); font-weight: 700; color: var(--acento); }
+  .mejora[data-v-inicio] dd[data-v-inicio] { margin: 0; font-size: var(--t-lg); }
+  .mejora[data-v-inicio] dd[data-v-inicio] + dt[data-v-inicio] { margin-top: 0.75rem; }
+  .mejora[data-v-inicio] mark[data-v-inicio] { background: var(--sol); color: var(--sobre-sol); }
+  .enlaces[data-v-inicio] { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 1.25rem; }
+  @media (min-width: 60rem) {
+    .recorrido[data-v-inicio] { grid-template-columns: repeat(3, 1fr); gap: 4rem; }
+    .conexion[data-v-inicio] {
+      position: absolute;
+      top: 1.75rem;
+      left: -2rem;
+      transform: translateX(-50%);
+      flex-direction: column;
+      margin: 0;
+      gap: 0.25rem;
+    }
+    .conexion[data-v-inicio]::after { transform: none; width: 5rem; }
+    .mejora[data-v-inicio] { grid-template-columns: 1fr 1fr; gap: 4rem; }
+  }

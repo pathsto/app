@@ -1,0 +1,16 @@
+{{define "ProfundizarElegido"}}<script>
+(()=>{const {clave,cambio,en}={{ .V.valor}};
+  const nodo = en ? document.getElementById(en) : document.documentElement;
+  const poner = () => {
+    try {
+      const no = localStorage.getItem(clave) === "no";
+      if (no === (nodo.dataset.profundizar === "no")) return;
+      if (no) nodo.dataset.profundizar = "no";
+      else delete nodo.dataset.profundizar;
+      dispatchEvent(new Event(cambio));
+    } catch {}
+  };
+  poner();
+  addEventListener("storage", poner);
+  addEventListener("pageshow", (e) => e.persisted && poner());
+})();</script>{{end}}

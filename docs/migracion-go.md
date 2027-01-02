@@ -6,7 +6,7 @@ Desde la raíz, con Go 1.25, usar `go run ./cmd/pathsto` (o `npm run pathsto --`
 
 - `traer ..` para obtener los repos, o `traer destino --local carpeta` para copiar los disponibles. Para preparar una versión hacen falta clones con historial Git.
 - `validar` para leer los originales y controlar esquemas, referencias, evaluaciones y traducciones; `planes` para emitir el JSON por stdout.
-- `validar-html site/dist`, `peso` y `desplegar revisar` para revisar el sitio armado. Sólo `desplegar preparar` escribe `version.json`; no publica.
+- `validar-html site/dist`, `peso` y `desplegar revisar` para revisar el sitio armado. `desplegar preparar` escribe `version.json`; no publica.
 
 Astro sigue armando el sitio. No quitar todavía el control de Node del build: conserva los controles editoriales e históricos de ampliaciones, reversiones, niveles, medios e índices que no cubre el validador Go. Los comandos npm anteriores siguen disponibles. Si cambia el contrato de textos de `tools/idiomas.mjs`, regenerar su descripción ordenada con `go generate ./internal/contenido`.
 
@@ -54,4 +54,27 @@ Tras verificar la paridad de ambos armados, cambiar `armar:cloudflare` y el fluj
 
 ### Presupuesto local
 
-Una corrida en macOS arm64, Node 22.24.0 y Go 1.26.1, con repos locales. Astro informó **56 130 ms** para 3 049 páginas (sin prebuild). Los comandos Go midieron **1 940 ms** para validar contenido y **575 ms** para revisar 4 646 HTML, incluidas redirecciones, y 156 929 enlaces. No incluyen compilación. Objetivo del segundo hito: armado en menos de **28 065 ms** (mitad de la referencia), validación en menos de 2 500 ms y HTML en menos de 1 000 ms. Comparar medianas de cinco corridas con los mismos commits, sin descargas ni caché de salida. El tiempo del generador nuevo es una meta, no una medición.
+Una corrida en macOS arm64, Node 22.24.0 y Go 1.26.1, con repos locales. Astro informó **56 130 ms** para 3 049 páginas (sin prebuild). Los comandos Go midieron **1 940 ms** para validar contenido y **575 ms** para revisar 4 646 HTML, incluidas redirecciones, y 156 929 enlaces. No incluyen compilación. Objetivo del segundo hito: armado en menos de **28 065 ms** (mitad de la referencia), validación en menos de 2 500 ms y HTML en menos de 1 000 ms. Comparar medianas de cinco corridas con los mismos commits, sin descargas ni caché de salida.
+
+### Hito 2C: armado paralelo para comparar
+
+El flujo de npm y CI sigue usando Astro. Para probar el otro armado desde la raíz, con los repos locales, `npm ci` y Node 22.24.0 en el PATH:
+
+```sh
+tmp=$(mktemp -d)
+go build -o "$tmp/pathsto" ./cmd/pathsto
+SITE_URL=https://example.org "$tmp/pathsto" armar --destino "$tmp/sitio"
+"$tmp/pathsto" validar-html "$tmp/sitio"
+"$tmp/pathsto" peso "$tmp/sitio"
+"$tmp/pathsto" desplegar revisar --dist "$tmp/sitio"
+```
+
+Sin `--destino` se usa `site/dist`. El generador escribe también `version.json`. Publica por cambio de nombre en el mismo volumen; en macOS y Linux puede intercambiar un armado previo sin dejar la ruta vacía. No reemplaza una carpeta ocupada que no reconoce como salida. Los controles editoriales siguen siendo un paso aparte.
+
+**Reparto del trabajo.** Go expande los parámetros de las rutas, controla colisiones y ejecuta las plantillas de `internal/sitio/plantillas` con tantos trabajadores como indique `GOMAXPROCS`. El marco y los parciales consultan el manifiesto de esbuild; un módulo se enlaza una sola vez, después de los parciales que usa. El Markdown de clases y soluciones viene de `internal/contenido`; `internal/md` procesa los documentos y las fichas con las traducciones de `internal/textos`.
+
+**Transición pendiente.** El proceso JSONL de medios también sirve los catálogos de `internal/armar/catalogos.mjs` y los datos de `internal/sitio/datos.ts`. Quedan por portar `vistas/registro.ts` y los productores de `vistas/*.ts` (parámetros, barra, recorrido, decisiones, evaluación, cursos, avance y fragmentos de formato), junto con `barra.ts`, `modelo.ts` y `traductor.ts`. No importan Astro ni Vite. Cada llamada a `vista` identifica un fragmento y sus campos; la plantilla homónima los recibe en `.V`. Antes de eliminar los archivos `.astro`, mover sus módulos de cliente a entradas TS explícitas y ajustar las claves de `recursos.json` y las pruebas de comparación.
+
+`go test -race ./internal/sitio` arma el ejemplo con ambos generadores en carpetas temporales. Compara rutas HTML y JSON, datos, orden de módulos, etiquetas y atributos, salvo los recursos con huella y los atributos de ámbito del CSS. El flujo anterior agrega `version.json` recién al preparar el despliegue.
+
+**Medición con los siete repos** (macOS arm64, Go 1.26.1, Node 22.24.0, sin compilación ni prebuild). En cinco armados de desarrollo a destinos nuevos, Go tardó 19 209, 21 757, 17 882, 17 433 y 17 215 ms (mediana **17 882 ms**). Tras los últimos ajustes de paridad, el control final tardó **19 985 ms**, frente a **56 130 ms** de la referencia histórica y 41 940 ms de una corrida local de Astro. Son dos referencias individuales, no medianas de Astro. Coincidieron las 4 646 rutas HTML (3 049 páginas y 1 597 redirecciones), los 51 JSON comunes y las rutas del mapa del sitio. El control HTML de Go revisó 166 556 enlaces internos en 545 ms sin errores. La cantidad de enlaces incluye las hojas y los módulos, que se agrupan de otra manera.

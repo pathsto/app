@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -170,5 +171,36 @@ func TestCierreConSalidaLlena(t *testing.T) {
 	e := ConMedios(ctx, dir, func(m *Medios) error { return m.pedir("prueba", nil, nil) })
 	if e == nil || ctx.Err() != nil {
 		t.Fatalf("cierre: %v, contexto: %v", e, ctx.Err())
+	}
+}
+
+func TestPublicar(t *testing.T) {
+	base := t.TempDir()
+	nuevo, viejo := filepath.Join(base, "nuevo"), filepath.Join(base, "viejo")
+	if e := escribir(viejo, "ajeno", []byte("original")); e != nil {
+		t.Fatal(e)
+	}
+	if e := escribir(nuevo, "index.html", []byte("nuevo")); e != nil {
+		t.Fatal(e)
+	}
+	if e := publicar(nuevo, viejo); e == nil {
+		t.Fatal("reemplazó un directorio ajeno")
+	}
+	if string(leer(t, viejo, "ajeno")) != "original" {
+		t.Fatal("se perdió el original")
+	}
+	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
+		return
+	}
+	for _, p := range []string{"version.json", "index.html", "medios/planes.json", "_headers"} {
+		if e := escribir(viejo, p, []byte("anterior")); e != nil {
+			t.Fatal(e)
+		}
+	}
+	if e := publicar(nuevo, viejo); e != nil {
+		t.Fatal(e)
+	}
+	if string(leer(t, viejo, "index.html")) != "nuevo" || string(leer(t, nuevo, "index.html")) != "anterior" {
+		t.Fatal("no se intercambiaron los árboles")
 	}
 }

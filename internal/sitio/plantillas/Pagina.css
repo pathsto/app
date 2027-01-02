@@ -1,0 +1,47 @@
+  .contenido {
+    padding-bottom: 1rem;
+  }
+  .contenido > .aviso-guardar-lugar:first-child > .aviso-guardar {
+    margin-top: 0;
+  }
+  .hero + .contenido,
+  .cabecera + .contenido {
+    margin-top: clamp(1.75rem, 4vw, 2.75rem);
+  }
+  .gufa-pagina-vecinas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 3rem;
+  }
+  .gufa-pagina-vecinas a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-height: 3.25rem;
+    padding: 0.9rem 1.1rem;
+    border: 2px solid var(--linea);
+    border-radius: var(--radio);
+    font-weight: 750;
+    text-decoration: none;
+    color: var(--tinta);
+  }
+  .gufa-pagina-vecinas a:hover {
+    border-color: var(--acento);
+    color: var(--acento);
+  }
+  .gufa-pagina-vecinas .siguiente {
+    text-align: end;
+    grid-column: 2;
+  }
+  @media (max-width: 30rem) {
+    .gufa-pagina-vecinas {
+      grid-template-columns: 1fr;
+    }
+    .gufa-pagina-vecinas .siguiente {
+      grid-column: 1;
+    }
+    .gufa-pagina-vecinas > span {
+      display: none;
+    }
+  }
